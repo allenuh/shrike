@@ -91,6 +91,9 @@ def main() -> None:
                 without_heartbeat=True,
             ).start()
         else:
+            from shrike.observability import heartbeat
+
+            heartbeat("dispatcher")
             publisher, dispatcher = CeleryPublisher(app), SqlDispatchStore(database)
             executions = SqlExecutionStore(
                 database,
@@ -99,11 +102,35 @@ def main() -> None:
                 retry_base_seconds=queue_settings.retry_base_seconds,
                 repository_limit=queue_settings.repository_limit,
             )
+            next_metrics = 0.0
             while True:
                 recovered = executions.recover()
                 sent = 0
                 while sent < 100 and dispatch_one(dispatcher, publisher):
                     sent += 1
+                if (
+                    os.environ.get("SHRIKE_OTEL_ENABLED") == "true"
+                    and time.monotonic() >= next_metrics
+                ):
+                    from datetime import UTC, datetime
+
+                    from sqlalchemy import func, select
+
+                    from shrike.adapters.persistence.models import ReviewJob
+                    from shrike.observability import gauge
+
+                    with database.session() as session:
+                        count, oldest = session.execute(
+                            select(func.count(), func.min(ReviewJob.created_at)).where(
+                                ReviewJob.state == JobState.PENDING
+                            )
+                        ).one()
+                    gauge("queue_pending", float(count))
+                    gauge(
+                        "queue_oldest_age_seconds",
+                        max(0, (datetime.now(UTC) - oldest).total_seconds()) if oldest else 0,
+                    )
+                    next_metrics = time.monotonic() + 30
                 if args.once:
                     print(
                         json.dumps(
@@ -122,6 +149,9 @@ def main() -> None:
         )
         parser.exit(2, f"Shrike queue operation refused or failed: {code}\n")
     finally:
+        from shrike.observability import shutdown
+
+        shutdown()
         if app is not None:
             app.close()
         if database is not None:

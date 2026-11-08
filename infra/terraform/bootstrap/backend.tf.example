@@ -1,0 +1,4 @@
+# After separately approved bootstrap, copy to ignored backend.local.tf and migrate state.
+terraform {
+  backend "s3" {}
+}

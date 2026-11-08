@@ -21,7 +21,7 @@ Use `not started`, `in progress`, `blocked`, or `verified`. A phase is `verified
 | 7B | Local MVP hardening and portfolio evidence | Testing/failure/load portions exercised by Phase 8; retention, backup/restore, deployment and portfolio gates remain incomplete |
 | 8 | Production-readiness testing and measurable system evaluation | Verified locally: 385 backend tests plus 2 runner tests, 10 frontend tests, 8 E2E, labeled metrics, API/queue load evidence; limitations below |
 | 8B | Live model evaluation and operational accounting hardening | Separate follow-up; guarded adapter/ledger brought forward into Phase 4 |
-| 9 | AWS ECS, Terraform, OpenTelemetry | Not started; deferred |
+| 9 | Optional private AWS deployment and OpenTelemetry | In progress: configuration/local validation implemented; no provisioning, apply or deployed acceptance evidence |
 
 Phase 2 supplies backend prerequisites; Phase 3 adds the inbox; Phase 4 adds standalone analysis; Phase 5 connects asynchronous processing. The user-requested Phase 6 publication supersedes 5B under [ADR 0005](adr/0005-github-publication.md); dashboard work initially became 6B. [ADR 0006](adr/0006-saas-dashboard.md) moves the user-requested dashboard into Phase 7 and defers hardening to 7B. Remaining local foundations, optional Semgrep/deployed-runner validation and hardening remain separately requested work. The user-requested Phase 8 evaluation is rebaselined under ADR 0007; hosted operations (8B) and cloud (9) remain separate follow-ups. Cloud does not require a paid model. Historical phase records retain their original validation snapshots.
 
@@ -387,18 +387,59 @@ Acceptance criteria (all automated checks use fake model transports/responses an
 
 Phase 8B remains a **separate future operational follow-up**. The Phase 4 adapter/ledger/evaluation command does not establish model quality, exact tokenizer compatibility, automatic billing reconciliation, stale-backup detection, an invoice ceiling, or live production readiness. No real OpenAI call has been performed.
 
-## Phase 9: cloud and telemetry
+## Phase 9: optional private AWS deployment and telemetry
 
-Separate follow-up after local MVP hardening (Phase 7B); no real infrastructure is configured by this plan. Prepare a reviewed costed design before provisioning: AWS ECS/Fargate web/API/worker/dispatcher, managed PostgreSQL/Redis options, private networking, TLS ingress, secret management, IAM, image registry, state storage, and log retention. Validate that the selected scanner isolation works on the target runtime before choosing it; restricted Fargate capabilities may require a justified runner change.
+Status: **in progress, not deployed**. The user approved configuration and local
+validation of the us-east-1 private MVP topology under [ADR 0008](adr/0008-optional-aws-deployment.md),
+including trusted pinned tooling. This authorization excludes AWS spending,
+bootstrap/provisioning, image publication, Terraform apply and live integrations.
+No automatic phase push is authorized while deployed gates remain incomplete.
 
-Acceptance criteria for a future authorized cloud phase:
+Implemented:
 
-- Record region, topology, minimum idle/monthly cost assumptions, budgets, and teardown plan using then-current pricing; account for NAT, load balancer, database, Redis, logs, and backups.
-- Terraform formatting/validation and reviewed plans pass; state is remote/locked/encrypted, secrets are excluded, IAM is scoped, and provisioning is separately authorized.
-- GitHub Actions builds immutable images, uses short-lived cloud federation, runs required checks, and documents deployment/migration/rollback procedures. No long-lived cloud keys.
-- Deploy only when requested; verify HTTPS, private storage/broker, secret rotation, backup restore, alarms, and a synthetic end-to-end review in the actual environment.
-- Add OpenTelemetry correlation across webhook/outbox/task stages and sanitized traces/metrics without source or credential attributes. Demonstrate dashboard/alert evidence and record actual costs/limitations.
+- Separate bootstrap/demo/production roots, shared network/data/runtime/scanner/
+  observability modules, pinned portable provider locks and placeholder examples.
+  Private Fargate API/web/worker/dispatcher, one NAT/ALB/scanner, Single-AZ managed
+  PostgreSQL/Redis, TLS/IAM, scoped task/OIDC roles and protected state/data.
+  Application desired counts default zero; applying the remaining topology still
+  incurs costs. Secrets Manager values are populated outside Terraform.
+- Deadline-aware S3/SSM scanner adapter preserving Ruff isolation and worker
+  fences; bounded/validated source/results, UUID-only commands, duplicate/expired
+  job handling and multi-layer cleanup. Verified-TLS Redis IAM credentials refresh
+  on producer/consumer connections without replacing the durable PostgreSQL queue.
+- Non-root/read-only pinned containers and TLS proxies, serialized migrations,
+  safe explicit DB bootstrap, immutable release tooling, bounded rollout/rollback
+  with revision verification and no automatic database downgrade or accounting reset.
+- Credential-free PR checks/builds and protected manual OIDC publish/deploy
+  workflows with SHA-pinned actions; no apply workflow. Optional sanitized OTel,
+  CloudWatch dashboard/alarms, encrypted SNS and $200/$250 budget notifications.
+- [Runbook/diagram](runbooks/aws-deployment.md), [resource inventory](../infra/terraform/README.md),
+  [cost model](AWS_COSTS.md) and [local evidence](validation/phase9-local.md).
+
+Locally executed evidence (2026-11-07/08 UTC): provider-schema validation and
+seven mocked Terraform plans across all roots; actionlint; actual local container
+builds, migration/TLS/non-root/read-only smoke and isolated collector startup/
+shutdown. Regression tests cover scanner authorization/timeout/cleanup/untrusted
+results, Redis certificate rejection/refresh/real scoped ACL transport, migration
+locking, telemetry protobuf privacy and mocked release/rollback failure paths.
+Exact final commands/counts/environment are recorded in the linked validation note.
+
+Remaining phase gates, all **unperformed**: separately approved real account plans
+and apply/bootstrap; protected GitHub environment/OIDC enforcement; actual image
+publication and Actions execution; EC2 AMI/user-data/SSM behavior; managed Redis
+IAM and 12-hour reconnect; DNS/ACM/HTTPS target checks; secret rotation; alarms/
+dashboard delivery; backup restore; synthetic live GitHub-to-cloud review and
+Fargate/scanner interrupted-job recovery; measured AWS performance/billing and
+reviewed teardown. The approximate $205–270/month range remains a planning model,
+not an invoice or measured cost. Single-AZ/NAT/scanner capacity is intentionally
+not a highly available production architecture.
 
 ## Current manual steps and remaining work
 
-Phases 2-5 are verified to their documented local/mocked scope, including real Redis/Celery transport and PostgreSQL-backed execution. Phase 6 adds independent publication and Phase 7 adds the authenticated dashboard, both with mocked GitHub verification; see their evidence above. Follow the backend/analysis/async/dashboard runbooks; no persistent user stack, live App/model setup, Linux deployment or published feedback is claimed. Remaining foundations, optional Semgrep, live publication/OAuth smoke verification, production dashboard hardening, automatic accounting/retention/orphan cleanup, CI and cloud remain deferred. Account/tunnel/live evaluation require separate manual opt-ins. Mocked cost tests do not establish an API balance or invoice ceiling.
+Phases 2-8 are verified to their documented local/mocked scope. Phase 9 adds
+optional cloud configuration and CI workflows with local evidence, while deployed
+acceptance remains incomplete. No persistent user stack, live App/model setup,
+hosted CI run or published feedback is claimed. Remaining foundations, optional
+Semgrep, live publication/OAuth, dashboard hardening, accounting/retention, backup
+restore and cloud acceptance remain separate manual/authorized work. Mocked cost
+tests do not establish an API balance or invoice ceiling.

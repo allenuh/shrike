@@ -1,0 +1,11 @@
+# Linux entry points/templates must remain executable text on Windows checkouts.
+*.Dockerfile text eol=lf
+*.sh.tftpl text eol=lf
+*.yaml.tftpl text eol=lf
+*.conf text eol=lf
+*.conf.template text eol=lf
+*.crt text eol=lf
+*.yml text eol=lf
+*.tf text eol=lf
+*.tftest.hcl text eol=lf
+*.lock.hcl text eol=lf

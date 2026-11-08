@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { demoData } from "@/lib/demo";
 import { allowedPath, backendOrigin, forwardedCookies } from "@/lib/proxy";
+import { observeWeb } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -94,5 +95,8 @@ async function handle(
     return failure(503);
   }
 }
-export const GET = handle;
-export const POST = handle;
+export const GET = (
+  request: NextRequest,
+  context: Parameters<typeof handle>[1],
+) => observeWeb(() => handle(request, context));
+export const POST = GET;

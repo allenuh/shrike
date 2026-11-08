@@ -39,6 +39,10 @@ def main() -> int:
                 "REVIEW_",
                 "WORKER_",
                 "QUEUE_",
+                "SCANNER_",
+                "CACHE_",
+                "BROKER_",
+                "AWS_",
             )
         )
         and key not in {"DATABASE_URL", "APP_ENV", "ENABLE_DEV_AUTH", "ENABLE_DEV_JOB_OPERATIONS"}
@@ -51,6 +55,11 @@ def main() -> int:
         NEXT_TELEMETRY_DISABLED="1",
         SHRIKE_WEB_MODE="demo",
         CI="true",
+        SCANNER_BACKEND="docker",
+        BROKER_AUTH="password",
+        SHRIKE_OTEL_ENABLED="false",
+        SHRIKE_HEALTH_ENABLED="false",
+        AWS_EC2_METADATA_DISABLED="true",
     )
     env["PLAYWRIGHT_JSON_OUTPUT_FILE"] = str(output / "browser.json")
     # Invented build canaries, never user credentials.

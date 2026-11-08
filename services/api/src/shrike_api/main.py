@@ -16,6 +16,8 @@ from shrike.application.auth import DashboardAuth
 from shrike.application.queries import FindingFilters, JobFilters, Pagination, RepositoryFilters
 from shrike.application.views import JobDetail
 from shrike.config import Settings
+from shrike.observability import configure as configure_telemetry
+from shrike.observability import record
 from shrike.ports.auth import UserAuthorizationGateway
 
 from .auth import router as auth_router
@@ -46,6 +48,7 @@ def create_app(
     config = settings if settings is not None else Settings()
     db = database if database is not None else Database(config.database_url.get_secret_value())
     logger = configure_logging()
+    configure_telemetry("api")
     owned_auth = None
     dashboard_auth = None
     if config.github_user_auth_enabled:
@@ -69,6 +72,9 @@ def create_app(
         try:
             yield
         finally:
+            from shrike.observability import shutdown
+
+            shutdown()
             if owned_auth is not None:
                 owned_auth.close()
             if database is None:
@@ -112,6 +118,12 @@ def create_app(
                 "status": response.status_code,
                 "duration_ms": round((perf_counter() - start) * 1000, 2),
             },
+        )
+        record(
+            "http",
+            "error" if response.status_code >= 500 else "ok",
+            perf_counter() - start,
+            correlation=request.state.request_id,
         )
         return response
 

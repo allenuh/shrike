@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
+  output: process.env.SHRIKE_STANDALONE === "true" ? "standalone" : undefined,
   poweredByHeader: false,
   reactStrictMode: true,
   logging: { incomingRequests: false },

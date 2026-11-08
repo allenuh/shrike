@@ -1,0 +1,20 @@
+account_id                = "000000000000"
+zone_id                   = "Z_REPLACE_WITH_EXISTING_ZONE"
+web_host                  = "app.example.com"
+api_host                  = "api.example.com"
+scanner_ami               = "ami-00000000000000000"
+github_app_id             = 12345
+github_client_id          = "REPLACE_WITH_PUBLIC_CLIENT_ID"
+scanner_asset_key         = "releases/REPLACE_COMMIT/agent.py"
+scanner_asset_sha256      = "0000000000000000000000000000000000000000000000000000000000000000"
+cleanup_asset_key         = "releases/REPLACE_COMMIT/cleanup.zip"
+cleanup_asset_sha256      = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+final_snapshot_identifier = "shrike-production-final-REPLACE_DATE"
+runtime_enabled           = false
+alerts_enabled            = false
+images = {
+  backend = "000000000000.dkr.ecr.us-east-1.amazonaws.com/shrike-production-backend@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  web     = "000000000000.dkr.ecr.us-east-1.amazonaws.com/shrike-production-web@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  tls     = "000000000000.dkr.ecr.us-east-1.amazonaws.com/shrike-production-tls@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  ruff    = "000000000000.dkr.ecr.us-east-1.amazonaws.com/shrike-production-ruff@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+}

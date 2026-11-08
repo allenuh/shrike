@@ -6,8 +6,11 @@ dependencies = ["shrike-api", "shrike-worker"]
 
 [dependency-groups]
 dev = [
+    "boto3==1.43.126",
     "httpx2==2.16.0",
     "mypy==2.4.1",
+    "opentelemetry-exporter-otlp-proto-http==1.45.2",
+    "opentelemetry-sdk==1.45.2",
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "ruff==0.17.4",
@@ -48,5 +51,5 @@ markers = [
 filterwarnings = ["error"]
 
 [[tool.mypy.overrides]]
-module = ["celery.*", "kombu.*"]
+module = ["celery.*", "kombu.*", "boto3.*", "botocore.*"]
 ignore_missing_imports = true

@@ -1,0 +1,35 @@
+#!/bin/bash
+set -eu
+# No source, private keys or credentials in user-data. The selected AL2023 AMI
+# must be operator-pinned; package versions follow that image's locked release.
+dnf install -y docker awscli2 python3
+systemctl enable --now docker amazon-ssm-agent
+install -d -m 0700 /etc/shrike /opt/shrike /run/shrike-scanner
+aws s3 cp 's3://${assets}/${key}' /opt/shrike/agent.py --region '${region}' --only-show-errors
+echo '${checksum}  /opt/shrike/agent.py' | sha256sum -c - >/dev/null
+chmod 0500 /opt/shrike/agent.py
+cat >/etc/shrike/scanner.json <<'JSON'
+{"bucket":"${bucket}","region":"${region}","image":"${image}","fleet":"${fleet}"}
+JSON
+chmod 0600 /etc/shrike/scanner.json
+aws ecr get-login-password --region '${region}' | docker login --username AWS --password-stdin '${account_id}.dkr.ecr.${region}.amazonaws.com' >/dev/null 2>&1
+docker pull '${image}' >/dev/null
+rm -f /root/.docker/config.json
+cat >/etc/systemd/system/shrike-scanner-heartbeat.service <<'UNIT'
+[Unit]
+Description=Content-free Shrike scanner readiness heartbeat
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -ec 'docker image inspect ${image} >/dev/null && /usr/bin/python3 /opt/shrike/agent.py --cleanup && aws cloudwatch put-metric-data --region ${region} --namespace Shrike --metric-name ScannerHeartbeat --value 1 --dimensions Fleet=${fleet}'
+UNIT
+cat >/etc/systemd/system/shrike-scanner-heartbeat.timer <<'UNIT'
+[Unit]
+Description=Shrike scanner readiness timer
+[Timer]
+OnBootSec=30
+OnUnitActiveSec=30
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now shrike-scanner-heartbeat.timer

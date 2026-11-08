@@ -1,0 +1,41 @@
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 127.0.0.1:4318
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 80
+    spike_limit_mib: 16
+  batch:
+    timeout: 5s
+    send_batch_size: 32
+exporters:
+  awsxray:
+    region: ${region}
+    indexed_attributes: [shrike.request_id, deployment]
+  awsemf:
+    region: ${region}
+    namespace: Shrike
+    log_group_name: ${log_group}
+    log_stream_name: metrics
+    dimension_rollup_option: NoDimensionRollup
+    resource_to_telemetry_conversion:
+      enabled: false
+    metric_declarations:
+      - dimensions: [[deployment, service, stage, outcome], [deployment, service]]
+        metric_name_selectors: ['shrike.*']
+service:
+  telemetry:
+    logs:
+      level: error
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [awsxray]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [awsemf]

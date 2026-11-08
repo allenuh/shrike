@@ -103,6 +103,7 @@ TRANSIENT = {
     "github_rate_limited",
     "github_timeout",
     "scanner_failed",
+    "scanner_unavailable",
     "provider_throttled",
     "review_deadline",
     "infrastructure_unavailable",

@@ -12,4 +12,7 @@ def dispatch_one(store: DispatchStore, publisher: JobPublisher) -> bool:
         store.failed(claim)
     else:
         store.sent(claim)
+        from shrike.observability import record
+
+        record("dispatch", "ok", correlation=str(claim.request_id))
     return True

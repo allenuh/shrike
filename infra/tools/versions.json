@@ -1,0 +1,15 @@
+{
+  "terraform": {
+    "version": "1.17.1",
+    "linux_amd64_sha256": "4638628058e71a55212b1c563712eac03b902128f40740f3dc8174df12135061",
+    "windows_amd64_sha256": "a3b71365cff94c0f978cf75d86addb075ea1bb6409055ea0ab359bf057d7898a"
+  },
+  "aws_provider": "6.72.0",
+  "uv": "0.13.7",
+  "actionlint": {
+    "version": "1.7.12",
+    "linux_amd64_sha256": "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8",
+    "windows_amd64_sha256": "6e7241b51e6817ea6a047693d8e6fed13b31819c9a0dd6c5a726e1592d22f6e9"
+  },
+  "rds_public_ca_sha256": "90a6f1a7978a1b1b096dca6c57511ca48d3b8cf052f8e704baf358f34ea2f21b"
+}

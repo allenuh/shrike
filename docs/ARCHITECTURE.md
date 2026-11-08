@@ -1,6 +1,6 @@
 # Shrike architecture
 
-Status: living architecture, 2026-11-06. Phases 2-7 implement scoped persistence, GitHub ingestion, standalone analysis, asynchronous review execution, independent advisory publication and the authenticated dashboard. Production hardening/cloud remain proposed. GitHub/AI verification uses mocks; Redis/Celery, PostgreSQL and isolated Ruff run locally. Product scope and limits live in [PRD.md](PRD.md); phase gates live in [ROADMAP.md](ROADMAP.md).
+Status: living architecture, 2026-11-07. Phases 2-8 implement scoped persistence, GitHub ingestion, analysis, asynchronous processing, independent publication, the dashboard and system evaluation. Phase 9 adds optional AWS configuration/local validation; deployed production-readiness gates remain unperformed. GitHub/AI/AWS integration tests use mocks; Redis/Celery, PostgreSQL and isolated Ruff run locally. Product scope and limits live in [PRD.md](PRD.md); phase gates live in [ROADMAP.md](ROADMAP.md).
 
 Project identity: **Shrike**, canonical repository `https://github.com/allenuh/shrike.git`. Existing Python packages, API branding, Compose service/data names, and fixtures already use this identity; no runtime rename or data migration is required.
 
@@ -118,7 +118,8 @@ shrike/
           queue/                 # Celery publisher
           analysis/              # Ruff/Semgrep, sandbox runner, diff mapping
         config.py
-        telemetry.py             # safe logging/metrics; OTel later
+        telemetry.py             # safe local logging
+        observability.py         # opt-in allowlisted OTel, loopback export only
       rules/semgrep/              # reviewed, pinned local rules
   tests/
     unit/
@@ -127,7 +128,8 @@ shrike/
     fixtures/                    # synthetic code, webhooks, diffs, model responses
   infra/
     docker/                      # runtime profiles and local bootstrap helpers
-    terraform/                   # deferred until cloud phase
+    terraform/                   # optional bootstrap/environments/shared modules
+    scanner/                     # trusted EC2 agent and bounded S3 cleanup
   docs/
     PRD.md
     ARCHITECTURE.md
@@ -292,7 +294,7 @@ Assets include App/user credentials, private source, findings, authorized review
 
 Scanner isolation is required even though scanners do not intentionally execute Python. Phase 4 proves the host-operated restricted Docker runner under ADR 0003; source is sent only via stdin, with no repository/config mount. Bubblewrap inside a future worker remains unproven. A sanitized environment alone is insufficient. No Docker socket, privileged container, or broad host mount may be added to API/worker containers. Deployed queue/scanner integration must prove a compatible runner and preserve fail-closed behavior; do not add a scanner microservice by default.
 
-App permissions for ingestion/analysis: Metadata read, Contents read, and Pull requests read. Phase 6 publication additionally requires Pull requests write at the App/installation level, with separate minimal token scopes and explicit publishing opt-ins. Subscribe to Pull request events; GitHub delivers relevant installation events automatically. User authorization will be for dashboard access, not broad write access. Current permission requirements and manual setup are documented in the GitHub runbook using official sources. Installation tokens are narrowed to target repositories and cached only in memory until shortly before expiry. Never store App JWTs/tokens in jobs/browser state. Keep the configured PEM outside the checkout with restricted read access; container secret mounting and cloud secret management remain future work. Disable debug errors and SQL parameter logging on sensitive paths.
+App permissions for ingestion/analysis: Metadata read, Contents read, and Pull requests read. Phase 6 publication additionally requires Pull requests write at the App/installation level, with separate minimal token scopes and explicit publishing opt-ins. Subscribe to Pull request events; GitHub delivers relevant installation events automatically. User authorization will be for dashboard access, not broad write access. Current permission requirements and manual setup are documented in the GitHub runbook using official sources. Installation tokens are narrowed to target repositories and cached only in memory until shortly before expiry. Never store App JWTs/tokens in jobs/browser state. Keep the configured PEM outside the checkout with restricted read access; optional AWS tasks use Secrets Manager injection into a 0600 task-local file. Disable debug errors and SQL parameter logging on sensitive paths.
 
 ## Local development, checks, and observability
 
@@ -302,9 +304,59 @@ Planned checks: Ruff lint/format, Python type checking, pytest, migration upgrad
 
 Log only structured identifiers and safe metadata: request/delivery/run/attempt IDs, numeric installation/repository IDs, stage, outcome code, duration, counts, and usage. Do not log repository names/paths, source, raw exceptions containing bodies, prompts, responses, auth headers, or SQL values. Expose internal backlog age, queue wait, durations, failures/retries, publication uncertainty, skips, and token usage without high-cardinality source labels. Dashboard product metrics remain authorized HTTP resources; internal metrics are not publicly exposed.
 
-Liveness checks process health; API readiness verifies required database/schema state, not GitHub availability or Redis (durable ingestion can continue without Redis). Worker/dispatcher health reports broker connectivity, heartbeat, lease age, and backlog. Document local restart, retry exhaustion, uncertain publication investigation, retention, backup/restore, and migration procedures in the hardening phase. OpenTelemetry instrumentation/export and cloud monitoring are later work.
+Liveness checks process health; API readiness verifies required database/schema state, not GitHub availability or Redis (durable ingestion can continue without Redis). Worker/dispatcher health reports broker connectivity, heartbeat, lease age, and backlog. Document local restart, retry exhaustion, uncertain publication investigation, retention, backup/restore, and migration procedures in the hardening phase. Optional Phase 9 OpenTelemetry and cloud monitoring are configured below; actual export/alarm delivery remain unverified.
 
 ## Decisions and tradeoffs
+
+### Phase 9 optional AWS configuration
+
+[ADR 0008](adr/0008-optional-aws-deployment.md) records the approved compatibility
+changes and spending boundary. The [deployment runbook](runbooks/aws-deployment.md)
+contains the actual topology diagram and bootstrap/release/rollback/teardown
+procedures; [AWS_COSTS.md](AWS_COSTS.md) separates published fixed rates from
+unverified regional allowances. No resource has been provisioned.
+
+The four application processes stay on private Fargate. Next.js retains its
+server-side proxy; one HTTPS ALB uses separate dashboard/API hosts. Target hops
+are encrypted by task-local proxies; the ALB does not validate their certificates.
+Single-AZ RDS and non-clustered Redis use isolated subnet groups and verified TLS.
+Redis IAM credentials are signed on each producer/consumer connection; PostgreSQL
+fences/outbox/recovery remain authoritative through broker or worker failures.
+
+Fargate cannot run the existing restricted nested-Docker scanner unchanged.
+`SsmRuffAnalyzer` implements the Analyzer/deadline port, exchanging bounded,
+encrypted, expiring S3 input/results with a private EC2 host through a fixed,
+numeric-version SSM document accepting UUIDs only. The host runs the original
+pinned Ruff policy with no network/mounts/credentials, at most two scans, bounded
+input/output/deadline, and duplicate-active-job protection. Results contain only
+rule/line/hash identity; the worker revalidates location and derives evidence from
+its authorized input. Normal cleanup, an expired-container janitor, scheduled S3
+cleanup and lifecycle backstop cover failure paths. Host patching/replacement,
+SSM startup latency and the single-scanner outage remain operational tradeoffs.
+
+Separate execution/task/bootstrap/migration/OIDC roles scope authority. Terraform
+stores secret metadata and RDS-managed master references, never secret versions.
+An explicit one-off bootstrap creates DB roles and persists reusable credentials;
+regular services cannot read the master. API OAuth/webhook/session secrets remain
+server side and the worker PEM is a 0600 task-local file. One-off migrations use a
+PostgreSQL advisory lock. Digest-based releases preserve snapshots of previous
+task revisions/counts, verify requested rollout identity and restore on failures;
+database downgrades and Terraform apply are never automated. Terraform ignores
+release-owned ECS desired counts/task revisions. Scanner assets stay Terraform-owned.
+
+Opt-in manual OTel instrumentation emits allowlisted service/stage/outcome,
+deployment and internal request UUID correlation (spans only) across API/outbox/
+ingestion/review/scan. It has no automatic HTTP/SQL/SDK collection, repository
+paths, source, prompts, tokens, cookies, raw exceptions or query strings. Bounded
+loopback collectors export to CloudWatch/X-Ray; metrics have low cardinality.
+Local execution keeps adapters and telemetry disabled. Cloud AI stays mock-only;
+GitHub publication remains independent and disabled. No persistence migration,
+new analyzer policy, hosted-model enablement or backend decomposition is added.
+
+Local checks demonstrate configuration/container/mock contracts, not regional
+availability, AWS IAM enforcement, ElastiCache token expiry, DNS/HTTPS, backup
+restore, alarms or Fargate/EC2 recovery. Phase 9 remains incomplete until those
+separately approved deployed checks have evidence.
 
 ### Phase 8 evaluation boundary
 
@@ -331,6 +383,6 @@ limited by the measured weaknesses and unperformed deployment/live checks.
 | One advisory review | Reduces API writes/noise and simplifies recovery. Some findings remain dashboard-only; ambiguous writes still require reconciliation. |
 | GitHub-based repository authorization | Avoids inventing role management. Adds OAuth/refresh handling, GitHub dependency, and a bounded revocation-cache window. |
 | Linux worker isolation | Protects credentials/host from parser bugs. Adds an early portability gate; native Windows scanner workers are deferred. |
-| Cloud/OTel later | Preserves focus on a reproducible local workflow. Production readiness, availability, and cost claims remain deferred until measured. |
+| Optional private AWS/OTel | Keeps local development unchanged; one EC2 scanner preserves isolation unavailable on Fargate. Configuration is locally tested; actual IAM, availability, recovery and costs require deployment evidence. |
 
 Future architectural changes should be captured as small ADRs with evidence, alternatives, consequences, and migration impact; update this document and the roadmap together.

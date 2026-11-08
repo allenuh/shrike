@@ -1,0 +1,63 @@
+name: Deploy or roll back existing ECS services
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Existing provisioned environment (starts paid tasks)
+        required: true
+        type: choice
+        options: [demo, production]
+      release_commit:
+        description: Published 40-character commit SHA
+        required: true
+        type: string
+      rollback_snapshot_key:
+        description: Optional retained releases/<sha>/rollback-<run-id>.json to restore
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: deployment-${{ inputs.environment }}
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && vars.AWS_CLOUD_ENABLED == 'true'
+    environment: shrike-${{ inputs.environment }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RELEASE_ENVIRONMENT: ${{ inputs.environment }}
+      RELEASE_COMMIT: ${{ inputs.release_commit }}
+      ROLLBACK_KEY: ${{ inputs.rollback_snapshot_key }}
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      SHRIKE_DEPLOY_APPROVED: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: Install locked release tooling
+        run: |
+          python -m pip install uv==0.13.7
+          uv sync --locked --all-packages --all-extras
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/shrike-${{ inputs.environment }}-github-deploy
+          aws-region: us-east-1
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+          role-duration-seconds: 3600
+      - name: Release existing services with migration and rollback verification
+        run: uv run --locked --offline --no-sync python scripts/run_deployment.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: deployment-${{ github.run_id }}
+          path: .cache/deployment/*.json
+          retention-days: 7
+          if-no-files-found: ignore

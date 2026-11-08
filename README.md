@@ -4,10 +4,13 @@ Canonical repository: [allenuh/shrike](https://github.com/allenuh/shrike).
 
 Shrike is an AI-assisted GitHub code review platform under development. The planned workflow will validate GitHub App webhooks, queue Python-focused reviews, combine Ruff and Semgrep findings with validated LLM suggestions, and publish feedback to GitHub. A dashboard will show history, findings, and metrics.
 
-**Current status: Phase 8 system evaluation, verified to local synthetic/mocked scope.** The authenticated Next.js dashboard and existing webhook/Redis/Celery/Ruff/publication pipeline now have a repeatable CI-ready verification command, labeled quality corpus and bounded HTTP/queue benchmarks. Measurements expose security/data-flow misses, unreachable-code false positives and throttle-related attempt exhaustion. See the evaluation/performance documents below for evidence and limits. The dashboard defaults to a credential-free read-only demo; explicit live mode uses server-owned OAuth sessions and repository authorization. No real model request, live GitHub login/smoke test, actual published feedback, hosted CI run or cloud deployment is claimed.
+**Current status: Phase 9 optional AWS configuration implemented; local/mock validation only.** Terraform, hardened containers, private scanner/Redis IAM adapters, sanitized OpenTelemetry and protected OIDC release workflows extend the locally verified dashboard/pipeline. No AWS provisioning, apply, image push, hosted workflow run or cloud deployment has been performed. Separate approval is required before cloud spending. The dashboard still defaults to a credential-free read-only demo; hosted AI and automatic GitHub publication remain disabled. See the roadmap for evidence and unperformed deployment gates.
 
 ## Project documents
 
+- [AWS deployment runbook](docs/runbooks/aws-deployment.md): topology, bootstrap/secrets, migrations, release/rollback, live acceptance and teardown.
+- [AWS cost model](docs/AWS_COSTS.md): approximately $205–270/month planning allowance, cost drivers and alert limitations.
+- [Terraform inventory and local checks](infra/terraform/README.md): separate roots, pinned tools/providers and mocked validation.
 - [System evaluation](docs/EVALUATION.md): mock-only CI entry point, labeled precision/recall, security/failure coverage and measured weaknesses.
 - [Performance](docs/PERFORMANCE.md): reproducible loopback API/Redis/Celery load workloads, measurements, environment and limits.
 - [Product requirements](docs/PRD.md): requirements, MVP limits, non-goals, risks, and costs.
@@ -35,13 +38,13 @@ Shrike is an AI-assisted GitHub code review platform under development. The plan
 | Integrations | GitHub App and REST API; provider-agnostic LLM interface |
 | Analysis | Ruff, Semgrep, deterministic local mock LLM |
 | Development and CI | Docker Compose, GitHub Actions |
-| Later | AWS ECS, Terraform, OpenTelemetry |
+| Optional deployment | AWS ECS/Fargate, RDS, ElastiCache, EC2 scanner, Terraform, OpenTelemetry |
 
 The backend will be a modular monolith shared by an API process and worker processes. Redis is transport; PostgreSQL is the durable source of job and review state.
 
 ## Development preparation
 
-The backend uses Python 3.12 and uv; tested tool versions and commands are in the backend runbook. Python dependencies are pinned in the workspace manifests and `uv.lock`; the PostgreSQL 17 image is pinned by digest. Docker Desktop must use Linux containers. The dashboard uses Node.js 22.12+ and npm with exact versions in `apps/web/package-lock.json`; Node 26.3.0/npm 11.2.0 were tested. Use a supported Node LTS for deployment. Frontend dependencies are trusted Shrike tooling, installed with lifecycle scripts disabled under the explicit user exception; fetched PR dependencies are never installed.
+The backend uses Python 3.12 and uv; tested tool versions and commands are in the backend runbook. Python dependencies are pinned in the workspace manifests and `uv.lock`; the PostgreSQL 17 image is pinned by digest. Docker Desktop must use Linux containers. The dashboard uses Node.js 22.12+ and npm with exact versions in `apps/web/package-lock.json`; Node 26.3.0/npm 11.2.0 were tested. The optional container pins the tested Node 26.3.0 image; review supported runtime updates before deployment. Frontend dependencies are trusted Shrike tooling, installed with lifecycle scripts disabled under the explicit user exception; fetched PR dependencies are never installed.
 
 Every value in [.env.example](.env.example) is a placeholder. The backend deliberately does not load `.env` automatically. Follow the runbook to export only the settings this phase uses, create the local demo database, migrate, seed, and start the API. No GitHub or model credential is needed. Preserve any existing local `.env`. Never commit credentials, private code fixtures, or production data.
 

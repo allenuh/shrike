@@ -1,0 +1,72 @@
+name: Local verification
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      AI_PROVIDER: mock
+      LLM_LIVE_ENABLED: 'false'
+      NEXT_TELEMETRY_DISABLED: '1'
+      AWS_EC2_METADATA_DISABLED: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26.3.0'
+      - name: Install trusted locked Shrike tooling
+        run: |
+          python -m pip install uv==0.13.7
+          uv sync --locked --all-packages --all-extras
+          npm ci --ignore-scripts --prefix apps/web
+          cd apps/web
+          npx --no-install playwright install --with-deps chromium
+      - name: Prepare pinned disposable-service images
+        shell: bash
+        run: |
+          for file in infra/docker/*-image.txt; do
+            docker pull "$(cat "$file")"
+          done
+      - name: Full deterministic verification
+        run: uv run --locked --offline --no-sync python scripts/verify.py --frontend --benchmarks --output-dir .cache/ci
+      - name: Terraform mocked checks
+        run: |
+          uv run --locked --offline --no-sync python scripts/install_terraform.py
+          uv run --locked --offline --no-sync python scripts/terraform_checks.py --terraform .cache/phase9/tools/terraform
+      - name: Check workflow syntax
+        run: |
+          uv run --locked --offline --no-sync python scripts/install_actionlint.py
+          .cache/phase9/tools/actionlint -shellcheck= -pyflakes=
+      - name: Build and verify container boundaries
+        run: |
+          docker build -f infra/docker/backend.Dockerfile -t shrike-backend:phase9 .
+          docker build -f infra/docker/web.Dockerfile -t shrike-web:phase9 .
+          docker build -f infra/docker/tls.Dockerfile -t shrike-tls:phase9 .
+          uv run --locked --offline --no-sync python scripts/test_containers.py
+          uv run --locked --offline --no-sync python scripts/test_collector.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: deterministic-checks
+          path: |
+            .cache/ci/checks.json
+            .cache/ci/backend.xml
+            .cache/ci/quality.json
+            .cache/ci/browser.json
+            .cache/ci/load/*.json
+          retention-days: 3
+          if-no-files-found: ignore

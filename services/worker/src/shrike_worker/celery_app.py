@@ -1,8 +1,10 @@
+import ssl
 from collections.abc import Callable
 from typing import Any
+from urllib.parse import urlsplit
 
 from celery import Celery
-from celery.signals import setup_logging
+from celery.signals import setup_logging, worker_ready
 from pydantic import ValidationError
 
 from shrike.domain.queue import Envelope, QueueUnavailable
@@ -25,6 +27,23 @@ def create_app(
     settings: QueueSettings, consumer: Callable[[Envelope], None] | None = None
 ) -> Celery:
     app = Celery("shrike", broker=settings.broker_url.get_secret_value())
+    if settings.broker_auth == "iam":
+        from kombu.connection import Connection
+
+        from .redis_iam import ElastiCacheCredentials
+
+        class IAMConnection(Connection):
+            def __init__(self, *args: Any, **kwargs: Any) -> None:
+                kwargs["credential_provider"] = ElastiCacheCredentials(
+                    settings.aws_region, settings.cache_group, settings.cache_user
+                )
+                super().__init__(*args, **kwargs)  # type: ignore[no-untyped-call]
+
+        # Celery's _connection does not forward arbitrary credential-provider kwargs.
+        # Both producer pools and consumer reconnects use this explicit connection factory.
+        app.amqp.Connection = IAMConnection
+    if urlsplit(settings.broker_url.get_secret_value()).scheme == "rediss":
+        app.conf.broker_use_ssl = {"ssl_cert_reqs": ssl.CERT_REQUIRED, "ssl_check_hostname": True}
     app.conf.update(
         task_serializer="json",
         accept_content=["json"],
@@ -101,6 +120,14 @@ def create_app(
         lazy=False,
     )(consume)
     configure_logging()
+
+    def ready(sender: Any = None, **kwargs: Any) -> None:
+        if getattr(sender, "app", None) is app:
+            from shrike.observability import heartbeat
+
+            heartbeat("worker")
+
+    worker_ready.connect(ready, weak=False)
     return app
 
 

@@ -1,3 +1,4 @@
+from typing import Literal
 from urllib.parse import unquote, urlsplit
 
 from pydantic import Field, SecretStr, model_validator
@@ -9,6 +10,12 @@ class QueueSettings(BaseSettings):
         env_file=None, populate_by_name=True, hide_input_in_errors=True, extra="ignore"
     )
     broker_url: SecretStr = Field(validation_alias="CELERY_BROKER_URL")
+    broker_auth: Literal["password", "iam"] = Field(
+        default="password", validation_alias="BROKER_AUTH"
+    )
+    cache_user: str = Field(default="", validation_alias="CACHE_IAM_USER")
+    cache_group: str = Field(default="", validation_alias="CACHE_REPLICATION_GROUP")
+    aws_region: str = Field(default="us-east-1", validation_alias="AWS_REGION")
     namespace: str = Field(
         default="shrike", pattern=r"^[a-z][a-z0-9-]{0,40}$", validation_alias="QUEUE_NAMESPACE"
     )
@@ -38,11 +45,25 @@ class QueueSettings(BaseSettings):
                 or url.fragment
                 or not url.path[1:].isdigit()
                 or not 0 <= int(url.path[1:]) <= 15
-                or len(unquote(url.password or "")) < 32
+                or (self.broker_auth == "password" and len(unquote(url.password or "")) < 32)
                 or "<" in self.broker_url.get_secret_value()
             ):
                 raise ValueError
             _ = url.port
+            if self.broker_auth == "iam":
+                import re
+
+                if not (
+                    url.scheme == "rediss"
+                    and not url.username
+                    and not url.password
+                    and url.hostname.endswith(".cache.amazonaws.com")
+                    and url.path == "/0"
+                    and re.fullmatch(r"shrike-[a-z0-9-]{1,60}", self.cache_user)
+                    and re.fullmatch(r"shrike-[a-z0-9-]{1,60}", self.cache_group)
+                    and re.fullmatch(r"[a-z]{2}-[a-z]+-\d", self.aws_region)
+                ):
+                    raise ValueError
         except ValueError:
             raise ValueError("Queue requires an explicit authenticated Redis URL") from None
         return self

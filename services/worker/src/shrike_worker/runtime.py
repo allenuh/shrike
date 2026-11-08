@@ -17,7 +17,7 @@ from shrike.domain.access import ReadScope, RepositoryGrant
 from shrike.domain.queue import Envelope, ReviewClaim
 from shrike.domain.review import Candidate, Report, ReviewError, ReviewInput, SelectedFile
 from shrike.ports.github import GitHubGateway
-from shrike.ports.review import Analyzer
+from shrike.ports.review import Analyzer, DeadlineAnalyzer
 
 from .config import QueueSettings
 from .logging import configure_logging
@@ -56,11 +56,14 @@ class GuardedAnalyzer:
         if remaining <= 0:
             raise ReviewError("review_deadline")
         analyzer = (
-            RuffAnalyzer(timeout=min(30, remaining))
-            if isinstance(self.analyzer, RuffAnalyzer)
+            self.analyzer.with_timeout(min(30, remaining))
+            if isinstance(self.analyzer, DeadlineAnalyzer)
             else self.analyzer
         )
-        result = analyzer.analyze(file)
+        from shrike.observability import operation
+
+        with operation("worker", "scan", correlation=str(self.claim.request_id)):
+            result = analyzer.analyze(file)
         self.store.checkpoint(self.claim)
         return result
 
@@ -90,6 +93,9 @@ class Runtime:
         self.logger = configure_logging()
 
     def consume(self, envelope: Envelope) -> None:
+        from shrike.observability import configure, operation, record
+
+        configure("worker")
         if envelope.kind == "ingestion":
             from sqlalchemy import select
 
@@ -105,13 +111,14 @@ class Runtime:
                 if row is None or row.generation != envelope.generation:
                     return
                 request_id = row.request_id
-            process_one(
-                SqlIngestionStore(
-                    self.database, envelope.record_id, lease_seconds=self.settings.lease_seconds
-                ),
-                self.github,
-                self.app_id,
-            )
+            with operation("worker", "ingestion", correlation=str(request_id)):
+                process_one(
+                    SqlIngestionStore(
+                        self.database, envelope.record_id, lease_seconds=self.settings.lease_seconds
+                    ),
+                    self.github,
+                    self.app_id,
+                )
             with self.database.session() as session:
                 receipt = session.get(WebhookDelivery, envelope.record_id)
                 outcome = receipt.state if receipt else "unavailable"
@@ -174,6 +181,13 @@ class Runtime:
                         "error_code": code,
                     },
                 )
+                record(
+                    "review",
+                    outcome
+                    if outcome in {"completed", "failed", "canceled", "pending", "running"}
+                    else "error",
+                    correlation=str(claim.request_id),
+                )
         finally:
             done.set()
             for thread in heartbeats:
@@ -198,7 +212,17 @@ def consume_default(envelope: Envelope) -> None:
         max_diff_bytes=settings.review_max_diff_bytes,
     )
     try:
-        Runtime(database, github, settings.github_app_id, queue).consume(envelope)
+        from shrike.cloud_config import CloudSettings
+
+        cloud = CloudSettings()
+        analyzer: Analyzer = RuffAnalyzer()
+        if cloud.scanner == "ssm":
+            from shrike.adapters.analysis.ssm import SsmRuffAnalyzer
+
+            analyzer = SsmRuffAnalyzer(cloud)
+        Runtime(database, github, settings.github_app_id, queue, analyzer=analyzer).consume(
+            envelope
+        )
     finally:
         github.close()
         database.dispose()

@@ -53,6 +53,9 @@ playwright-report/
 *.tfstate
 *.tfstate.*
 *.tfplan
+backend.local.tf
+*.tfbackend
+!*.example.tfbackend
 *.tfvars
 *.tfvars.json
 !*.example.tfvars

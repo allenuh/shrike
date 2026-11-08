@@ -69,6 +69,9 @@ class RuffAnalyzer:
     def __init__(self, timeout: float = 30, output_limit: int = 262144) -> None:
         self.timeout, self.output_limit = timeout, output_limit
 
+    def with_timeout(self, seconds: float) -> "RuffAnalyzer":
+        return RuffAnalyzer(timeout=min(self.timeout, seconds), output_limit=self.output_limit)
+
     def analyze(self, file: SelectedFile) -> tuple[Candidate, ...]:
         if len(file.content.encode()) > 204800:
             raise ReviewError("scanner_input_limit")
