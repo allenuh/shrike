@@ -2,8 +2,7 @@
 
 Phase 6 publishes completed Shrike reports (RepoPilot in the request is the same
 pipeline). [ADR 0005](../adr/0005-github-publication.md) records the phase rebaseline,
-quality threshold, independent execution and uncertainty tradeoffs. Dashboard work
-is Phase 6B. No live GitHub review or paid AI call was performed during implementation. The subsequent [Phase 7 dashboard](dashboard-local.md) advances current API readiness to `0007_dashboard`; migrate to head before restarting current services.
+quality threshold, independent execution and uncertainty tradeoffs. Dashboard work is implemented in Phase 7. No live GitHub review or paid AI call was performed during implementation. The subsequent [Phase 7 dashboard](dashboard-local.md) advances current API readiness to `0007_dashboard`; migrate to head before restarting current services.
 
 ## Offline verification
 
@@ -49,8 +48,8 @@ uv --cache-dir .cache/uv run --locked --offline --no-sync pytest tests/unit -q -
    A key alone or App permission upgrade alone never enables the publisher.
 4. Stop old API/worker processes, back up the integration database deliberately,
    then run `uv --cache-dir .cache/uv run --locked alembic upgrade head` and
-   `uv --cache-dir .cache/uv run --locked alembic check`. Readiness now requires
-   `0006_publication`. Do not downgrade publication history to retry a write.
+   `uv --cache-dir .cache/uv run --locked alembic check`. Current readiness requires
+   `0007_dashboard`. Do not downgrade publication history to retry a write.
 5. Follow [async-processing.md](async-processing.md) to start the API, PostgreSQL,
    Redis, dispatcher and trusted host worker with `AI_PROVIDER=mock`. Do not mount a
    Docker socket into API/worker containers. Publish from a separate operator shell.

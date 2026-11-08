@@ -4,6 +4,9 @@ These bounded benchmarks are repeatable local diagnostics, not production sizing
 or an Internet load test. [EVALUATION.md](EVALUATION.md) describes CI and quality
 measurements. [ADR 0007](adr/0007-system-evaluation.md) explains the scope.
 
+Later portfolio repeats (2026-11-08) are recorded separately in
+[BENCHMARKS.md](BENCHMARKS.md); the dated Phase 8 measurements below are retained.
+
 ## Reproduce
 
 With installed locked tools and Docker/images available, from the repository root:

@@ -27,7 +27,7 @@ Standalone settings are placeholders in [.env.example](../.env.example); API/ing
 | `REVIEW_MAX_LLM_OUTPUT_TOKENS` | 2,000 maximum billed output including reasoning where applicable; set provider-enforced cap. |
 | `REVIEW_MAX_LLM_DIFF_BYTES` | 65,536 selected diff bytes, within the existing 524,288-byte fetched-diff ceiling. |
 | `REVIEW_MAX_LLM_CONTEXT_BYTES` | 131,072 total serialized request bytes; token ceiling also applies. |
-| `REVIEW_MAX_CONCURRENCY` | 2 concurrent calls per engine instance; one per repository using bounded striped locks. Cross-process paid concurrency is enforced by the ledger; queue-wide review leases remain deferred. |
+| `REVIEW_MAX_CONCURRENCY` | 2 concurrent calls per engine instance; one per repository using bounded striped locks. Cross-process paid concurrency is enforced by the ledger; queue-wide mock execution uses PostgreSQL leases; hosted queue processing remains disabled. |
 | `LLM_MAX_LIVE_CONCURRENCY` | 1 application-wide across all workers and evaluation processes, backed by durable claims. |
 | `LLM_REQUEST_TIMEOUT_SECONDS`, `LLM_MAX_REQUEST_ATTEMPTS` | 30 seconds, 1 attempt (zero automatic retries) per logical call. |
 | `AI_BUDGET_TOTAL_USD`, `AI_BUDGET_WARNING_USD`, `AI_BUDGET_HARD_STOP_USD` | `10.00`, `7.50`, `9.00`; cumulative application-wide USD. |

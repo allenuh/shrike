@@ -31,7 +31,7 @@ uv --cache-dir .cache/uv run --locked --offline python scripts/test_backend.py -
 
 These commands are instructions, not a claim that your persistent stack or GitHub account is configured. Use [backend-local.md](backend-local.md) for PostgreSQL/exported settings and [github-app-manual.md](github-app-manual.md) for separately performed App registration, read-only permissions, key outside checkout, selected test repository, and tunnel. Do not use the synthetic seed database for real GitHub integration. No Pull requests write permission is needed in this phase.
 
-The API, dispatcher and worker use the same database and required schema revision `0005_execution`. Stop workers/dispatcher before migration; apply explicitly, never on process startup. Source credentials are supplied only through exported settings; the backend never auto-loads `.env`. Preserve any existing local secret file.
+The API, dispatcher and worker use the same database and current required schema revision `0007_dashboard`. Stop workers/dispatcher before migration; apply explicitly, never on process startup. Source credentials are supplied only through exported settings; the backend never auto-loads `.env`. Preserve any existing local secret file.
 
 ```powershell
 $env:SHRIKE_LOCAL_REDIS_PASSWORD = & uv --cache-dir .cache/uv run --locked --offline python -c "import secrets; print(secrets.token_urlsafe(32))"

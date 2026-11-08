@@ -15,7 +15,8 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "demo:screenshots": "node scripts/capture-demo.mjs"
   },
   "dependencies": {
     "@opentelemetry/api": "1.10.0",

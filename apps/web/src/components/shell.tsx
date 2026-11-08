@@ -93,7 +93,6 @@ export function Shell({ children }: { children: ReactNode }) {
             <strong>Shrike workspace</strong>
             <small>Code review intelligence</small>
           </div>
-          <Icon name="down" size={13} />
         </div>
         <div className="nav-section-label">WORKSPACE</div>
         <nav>

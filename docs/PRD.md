@@ -1,8 +1,18 @@
 # Shrike product requirements
 
-Status: product requirements, planning baseline dated 2026-11-06. Phase 2 implements persistence/read APIs; Phase 3 implements secure GitHub App ingestion, verified with mocks. Phase 7 adds the authenticated dashboard and scoped metrics under ADR 0006, verified locally with a seeded demo and mocked GitHub authorization. Real account setup and live end-to-end validation remain manual; production hardening is deferred. [ROADMAP.md](ROADMAP.md) records evidence and deferred work.
+Status: requirements baseline, updated 2026-11-08. Current code implements local
+GitHub ingestion, analysis, asynchronous execution, independent advisory publication
+and the authenticated dashboard, verified with synthetic/mocked integrations.
+Phase 8 adds measurable evaluation; Phase 9 adds optional AWS configuration, not
+a deployment. Semgrep and automated content retention remain unimplemented; this
+requirements document is not a claim that every target has shipped. See
+[ROADMAP.md](ROADMAP.md) for evidence and incomplete gates.
 
-The project name is Shrike; its canonical repository is `https://github.com/allenuh/shrike.git`. The approximate total OpenAI API development budget is $10 USD. Phase 4 implements standalone analysis and guarded hosted evaluation; Phase 5 implements durable Redis/Celery execution with mock-only queued AI under [ADR 0004](adr/0004-asynchronous-processing.md). The subsequent Phase 6 publication request supersedes Phase 5B under [ADR 0005](adr/0005-github-publication.md); the dashboard initially becomes Phase 6B. [ADR 0006](adr/0006-saas-dashboard.md) implements the user-requested Phase 7 dashboard and moves hardening to 7B. Publication is an independent report-only/explicit-opt-in CLI, verified with mocks. [AI_COST_CONTROLS.md](AI_COST_CONTROLS.md) documents enforcement and remaining live-verification limits. All GitHub/AI verification is synthetic/mocked; no real model request has been performed.
+The canonical project is Shrike (`https://github.com/allenuh/shrike.git`). Queued
+AI is mock-only; a separately guarded standalone hosted adapter does not authorize
+live requests. No real model request has been performed. The approximate total
+OpenAI development budget is $10; [AI_COST_CONTROLS.md](AI_COST_CONTROLS.md) describes
+controls and limits. Dated [ADRs](adr) record scope changes without rewriting history.
 
 ## Problem and outcome
 
@@ -18,8 +28,8 @@ Primary users are Python repository maintainers and PR authors. The initial oper
 | F2 | Verify webhook signatures, bound payload size, validate schemas, deduplicate delivery IDs, and durably accept events. | Invalid/missing signatures never enqueue; replaying one delivery creates one receipt and one intended run. |
 | F3 | Handle PR `opened`, `synchronize`, `reopened`, `ready_for_review`, base-changing `edited`, and `closed` events. | Drafts/closed PRs skip new reviews; unchanged edits do not trigger analysis; close events cancel pending work. |
 | F4 | Queue work with bounded retries, durable status, failure reasons, and recovery from broker/process failure. | Duplicate delivery and crash tests do not duplicate findings or knowingly duplicate publication. |
-| F5 | Fetch canonical PR metadata, diff, and eligible file content at immutable SHAs using installation tokens. | Fork PR fixtures use PR-authoritative content; inaccessible/truncated/over-limit data is explicitly skipped. |
-| F6 | Analyze changed Python source with Ruff and curated Semgrep rules, without executing repository code. | Synthetic positive/negative fixtures yield expected findings; unsafe paths/configs are rejected. |
+| F5 | Fetch canonical PR metadata, diff, and eligible file content at immutable SHAs using installation tokens. | Canonical same-repository snapshots are bounded; cross-repository/deleted-head forks are refused and unavailable/over-limit data is explicitly disclosed. |
+| F6 | Analyze changed Python source without executing repository code; Ruff is implemented and Semgrep remains an optional target. | Synthetic positive/negative fixtures yield expected findings; unsafe paths/configs are rejected. |
 | F7 | Invoke a provider-agnostic LLM interface with a deterministic, offline mock as the default. | Mock supplies stable valid/malformed responses; no external service is needed. |
 | F8 | Normalize and validate findings; deduplicate overlaps and constrain comments to changed lines. | Invalid paths, lines, severities, oversized messages, and malformed model output are rejected with safe reason codes. |
 | F9 | Publish a capped, advisory GitHub review for the current revision, disclosing skipped/degraded status. | Stale runs do not post; ambiguous writes enter reconciliation; failed analysis never appears as a clean pass. |
@@ -42,11 +52,11 @@ Supported events beyond PR actions are `ping`, `installation`, and `installation
 
 ## Explicit non-goals
 
-No arbitrary repository execution, dependency installation, automatic code changes, agent tool use, autonomous fixes, full-repository analysis, semantic guarantees, or vulnerability certification. No additional language analyzers, chat UI, IDE extension, Slack/email notifications, policy editor, vector database, fine-tuning, or review-memory system. No commercial billing, SSO/RBAC product, high-availability guarantee, multi-region deployment, or cloud provisioning in the local MVP. AWS ECS, Terraform, and OpenTelemetry are later phases.
+No arbitrary repository execution, dependency installation, automatic code changes, agent tool use, autonomous fixes, full-repository analysis, semantic guarantees, or vulnerability certification. No additional language analyzers, chat UI, IDE extension, Slack/email notifications, policy editor, vector database, fine-tuning, or review-memory system. No commercial billing, SSO/RBAC product, high-availability guarantee, multi-region deployment, or cloud provisioning in the local MVP. Optional AWS/Terraform/OpenTelemetry configuration is implemented under Phase 9; actual deployment remains separately authorized and unperformed.
 
 ## Initial operating limits
 
-These are proposed configurable defaults, to be measured during implementation. Limit breaches must be visible; they must never silently produce a successful clean review.
+This table preserves the planning defaults. Current adapters/settings and the roadmap are authoritative; fixed policy/retention proposals are not all configurable or implemented. Limit breaches must be visible; they must never silently produce a successful clean review.
 
 | Limit | Proposed default and behavior |
 | --- | --- |
@@ -54,7 +64,7 @@ These are proposed configurable defaults, to be measured during implementation. 
 | Diff | 512 KiB and 2,000 changed lines; skip the review if the bounded snapshot cannot be established. |
 | Python files | First 20 eligible paths in deterministic lexical order; disclose additional skipped files. |
 | Individual file | 200 KiB decoded content; skip the file if exceeded. |
-| Analyzer execution | 30 seconds per analyzer per run; bounded CPU, memory, process count, input, and output. |
+| Analyzer execution | 30 seconds per selected file for Ruff; bounded CPU, memory, process count, input, and output. |
 | LLM | 12,000 input tokens, 2,000 output tokens, 30-second request timeout; omit only at file/hunk boundaries and disclose coverage. |
 | AI context | 64 KiB selected diff and 128 KiB complete serialized request, also subject to token/fetched-diff limits; disclose omissions. |
 | Paid AI (guarded Phase 4 adapter; future Phase 8B operations) | Disabled by default; 1 global live request, 1 attempt per logical call, $0.02 maximum per review. Explicit live evaluation opt-in and finite request cap; default cap 0. |

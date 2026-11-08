@@ -346,10 +346,21 @@ export function ReviewsTable({ reviews }: { reviews: Review[] }) {
 export function GitHubLink({
   href,
   children,
+  demonstration = false,
 }: {
   href: string;
   children: ReactNode;
+  demonstration?: boolean;
 }) {
+  if (demonstration)
+    return (
+      <span
+        className="muted"
+        title="Synthetic demo location; no GitHub resource exists"
+      >
+        Demo location · no GitHub link
+      </span>
+    );
   return (
     <a
       href={href}

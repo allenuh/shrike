@@ -8,6 +8,7 @@ import { demoData, demoReviews } from "@/lib/demo";
 import { detailSchema } from "@/lib/contracts";
 import { Reviews } from "@/components/reviews";
 import { FindingCard, ReviewDetail } from "@/components/review-detail";
+import { Settings } from "@/components/settings";
 import { Empty, ErrorState, Loading } from "@/components/ui";
 
 const nav = vi.hoisted(() => ({ query: "", replace: vi.fn() }));
@@ -83,14 +84,12 @@ describe("review interactions", () => {
   it("groups finding detail by file and discloses partial/mock coverage", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        Response.json(
-          demoData(
-            `v1/dashboard/reviews/${demoReviews[0].id}`,
-            new URLSearchParams(),
-          ),
-        ),
-      ),
+      vi.fn(async (path: string) => {
+        const url = new URL(path, "http://localhost");
+        return Response.json(
+          demoData(url.pathname.replace("/api/backend/", ""), url.searchParams),
+        );
+      }),
     );
     mount(<ReviewDetail id={demoReviews[0].id} />);
     expect(
@@ -99,11 +98,13 @@ describe("review interactions", () => {
     expect(
       screen.getByRole("heading", { name: "src/storage.py" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Deterministic mock-assisted/)).toBeInTheDocument();
+    expect(screen.getByText(/Illustrative seeded review/)).toBeInTheDocument();
+    expect(screen.getByText(/Semgrep is not implemented/)).toBeInTheDocument();
     expect(screen.getByText(/Partial coverage/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "View source" })).toBeNull();
     expect(
-      screen.getAllByRole("link", { name: "View source" })[0],
-    ).toHaveAttribute("rel", "noopener noreferrer");
+      screen.queryByRole("link", { name: "Open pull request" }),
+    ).toBeNull();
     vi.unstubAllGlobals();
   });
   it("renders hostile evidence and explanations as inert text", () => {
@@ -129,6 +130,67 @@ describe("review interactions", () => {
       "tabindex",
       "0",
     );
+    expect(screen.getByRole("link", { name: "View source" })).toHaveAttribute(
+      "rel",
+      "noopener noreferrer",
+    );
+  });
+  it("reports blocked preference storage instead of silently failing", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string) => {
+        const url = new URL(path, "http://localhost");
+        return Response.json(
+          demoData(url.pathname.replace("/api/backend/", ""), url.searchParams),
+        );
+      }),
+    );
+    const blocked = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new Error("PRIVATE_BROWSER_DETAIL");
+      });
+    try {
+      mount(<Settings />);
+      await screen.findByRole("button", { name: "Save preference" });
+      await userEvent.click(
+        screen.getByRole("button", { name: "Save preference" }),
+      );
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Your preference was not saved",
+      );
+      expect(screen.getByRole("alert")).not.toHaveTextContent(
+        "PRIVATE_BROWSER_DETAIL",
+      );
+      expect(screen.queryByText("Saved to this browser.")).toBeNull();
+    } finally {
+      blocked.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+  it("does not label a failed session lookup as a connected integration", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string) => {
+        const url = new URL(path, "http://localhost");
+        return path.endsWith("auth/session")
+          ? new Response("PRIVATE_SESSION_DETAIL", { status: 503 })
+          : Response.json(
+              demoData(
+                url.pathname.replace("/api/backend/", ""),
+                url.searchParams,
+              ),
+            );
+      }),
+    );
+    try {
+      mount(<Settings />);
+      const alert = await screen.findByRole("alert");
+      expect(alert).not.toHaveTextContent("PRIVATE_SESSION_DETAIL");
+      expect(screen.queryByText("GitHub App authorization")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
   it("has announced loading/error states, a sign-in route, and accessible retry", async () => {
     const retry = vi.fn();

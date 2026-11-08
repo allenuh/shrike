@@ -18,10 +18,11 @@ Use `not started`, `in progress`, `blocked`, or `verified`. A phase is `verified
 | 5 | Asynchronous ingestion/review processing through Redis/Celery | Verified locally: real transport/storage/scanner, mocked GitHub/AI; fenced retries/concurrency/recovery and guarded operations pass |
 | 6 | Independent GitHub advisory publication and recovery (formerly 5B) | Verified locally: 349 tests, 91% coverage, mocked GitHub publication and real PostgreSQL/Redis/Celery/Ruff; evidence below |
 | 7 | Authenticated Shrike dashboard (formerly 6B) | Verified locally: 378 backend tests, 10 frontend unit/component tests, 8 desktop/mobile E2E tests, frontend checks and production build; live OAuth remains manual |
-| 7B | Local MVP hardening and portfolio evidence | Testing/failure/load portions exercised by Phase 8; retention, backup/restore, deployment and portfolio gates remain incomplete |
+| 7B | Local MVP hardening and portfolio evidence | Testing/failure/load covered locally; portfolio deliverables verified below. Retention, backup/restore and deployed gates remain incomplete |
 | 8 | Production-readiness testing and measurable system evaluation | Verified locally: 385 backend tests plus 2 runner tests, 10 frontend tests, 8 E2E, labeled metrics, API/queue load evidence; limitations below |
 | 8B | Live model evaluation and operational accounting hardening | Separate follow-up; guarded adapter/ledger brought forward into Phase 4 |
 | 9 | Optional private AWS deployment and OpenTelemetry | In progress: configuration/local validation implemented; no provisioning, apply or deployed acceptance evidence |
+| Final | Portfolio readiness and project handoff | Verified to local scope, 2026-11-08: professional docs/demo/screenshots, audit fixes, 427 backend / 15 frontend / 8 browser tests, builds and repeatable measurements |
 
 Phase 2 supplies backend prerequisites; Phase 3 adds the inbox; Phase 4 adds standalone analysis; Phase 5 connects asynchronous processing. The user-requested Phase 6 publication supersedes 5B under [ADR 0005](adr/0005-github-publication.md); dashboard work initially became 6B. [ADR 0006](adr/0006-saas-dashboard.md) moves the user-requested dashboard into Phase 7 and defers hardening to 7B. Remaining local foundations, optional Semgrep/deployed-runner validation and hardening remain separately requested work. The user-requested Phase 8 evaluation is rebaselined under ADR 0007; hosted operations (8B) and cloud (9) remain separate follow-ups. Cloud does not require a paid model. Historical phase records retain their original validation snapshots.
 
@@ -443,3 +444,65 @@ hosted CI run or published feedback is claimed. Remaining foundations, optional
 Semgrep, live publication/OAuth, dashboard hardening, accounting/retention, backup
 restore and cloud acceptance remain separate manual/authorized work. Mocked cost
 tests do not establish an API balance or invoice ceiling.
+
+
+## Final phase: portfolio readiness and handoff
+
+Requested and verified 2026-11-08 to **local/mock portfolio scope**, not deployed
+production readiness. This phase does not close retention/backup/live/cloud gates
+or authorize provisioning, paid model requests or publishing GitHub feedback.
+
+Delivered evidence:
+
+- [README](../README.md) explains the problem, implemented solution, current stack,
+  architecture diagram, measured outcomes, source map and explicit limits.
+  [ARCHITECTURE.md](ARCHITECTURE.md) now describes actual flows/schema/ports rather
+  than proposed Semgrep/services or obsolete identity/state claims.
+- [QUICKSTART.md](QUICKSTART.md) separates the credential-free seeded UI, real
+  local mock pipeline tests and the older seeded API. New disposable integration
+  coverage verifies migration/metadata agreement, seed twice, readiness and scoped
+  reads. Stale schema/table counts and inactive example variables were corrected.
+- [DEMO.md](DEMO.md) provides a short walkthrough, three visually checked synthetic
+  screenshots and an actually executed one-finding mock CLI example. The controlled
+  screenshot command uses its own loopback server/fresh context and blocks external
+  browser requests. Only requested public portfolio images are committed.
+- [DECISIONS.md](DECISIONS.md), [BENCHMARKS.md](BENCHMARKS.md),
+  [SECURITY.md](../SECURITY.md) and [HANDOFF.md](HANDOFF.md) provide tradeoffs,
+  methodology/limitations, privacy/deployment/teardown links and three defensible
+  resume bullets. Historical ADRs and measurements retain their dated context.
+- Audit fixes: invented UI review/Semgrep/timing data is explicitly labeled;
+  fake GitHub links are replaced with demo locations; the inactive workspace
+  chevron is removed; storage/session failures are visible and sanitized. New
+  component/E2E assertions protect those boundaries. Two immediate-dispatch test
+  assumptions became bounded polling without modifying production queue semantics.
+
+Checks actually executed:
+
+`uv --cache-dir .cache/uv run --locked --offline --no-sync python scripts/verify.py --frontend --benchmarks --output-dir .cache/portfolio/final`
+completed all 13 steps with exit 0 and `complete=true`: **427 backend tests passed,
+3 intentional benchmark skips, 89% statement coverage; 15 frontend tests; 8 desktop/
+mobile E2E; frontend lint/format/types/build; 33 browser chunks with zero forbidden
+secret/canary matches; 3 bounded load checks**. Mypy checked 153 source files.
+Terraform formatting/schema validation and **seven mocked plans**, actionlint,
+clean npm installation/dependency inspection, all three container builds, actual
+migration/TLS/non-root/read-only smoke, isolated collector readiness/shutdown and
+Compose configuration validation passed. Relative documentation links/anchors and
+tracked-tree secret-pattern checks passed. See [PORTFOLIO_AUDIT.md](PORTFOLIO_AUDIT.md)
+for exact commands, environment, observed failures/corrections and residual risks.
+
+Final measured repeat: 32 labeled observations, 14 TP/2 FP/2 FN, precision/recall
+0.875, clean-case FP 2/17 and zero wrong-line predictions; latency p50/p95 484/531 ms.
+Bounded HTTP: 120 requests, 8 threads, 0 protocol mismatches; 427.05 requests/s,
+accepted-webhook p95 62 ms. Capacity: 10/10 tiny jobs, 10 attempts, peak 2, p95 8.955 s.
+Default 60 RPM burst: 9 complete/1 throttled failure, 17 attempts, max 3, p95 16.962 s.
+These use actual local PostgreSQL/Redis/Celery/Ruff and mock GitHub/AI; capacity
+uses 6000 RPM admission and both queue loads use one-second test retry backoff.
+[BENCHMARKS.md](BENCHMARKS.md) retains prior runs and explains variance/denominators.
+No real-model quality, sustained-load SLA, cloud throughput or AWS bill is claimed.
+
+Incomplete follow-ups: independent security/reachability/holdout coverage, separate
+admission-wait scheduling, retention/session cleanup/backup restore, live GitHub/
+OAuth/publication, real models, Linux prefork kill behavior and all deployed AWS
+acceptance. Hosted CI execution remains unperformed. Prior Phase 9 still has no
+apply, paid resource or deployed acceptance evidence. Git history/task handoff
+record the authorized portfolio checkpoint; no incomplete cloud phase is auto-pushed.

@@ -67,6 +67,17 @@ def wait_complete(database: Database, publisher: CeleryPublisher) -> None:
     pytest.fail("Synthetic asynchronous review did not complete before its test deadline")
 
 
+def wait_dispatched(database: Database, publisher: CeleryPublisher) -> None:
+    # Acceptance is durable, not a promise that host/DB clocks make the row due
+    # in the very next instruction. Poll the normal dispatcher without changing schedules.
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        if dispatch_one(SqlDispatchStore(database), publisher):
+            return
+        time.sleep(0.02)
+    pytest.fail("Committed synthetic delivery was not dispatched before its test deadline")
+
+
 @pytest.mark.parametrize("lose_broker_data", [False, True])
 def test_signed_event_real_redis_celery_ruff_to_database(
     database: Database,
@@ -94,7 +105,7 @@ def test_signed_event_real_redis_celery_ruff_to_database(
             assert status == 202
             assert send(client, delivery)[0] == 200
             if lose_broker_data:
-                assert dispatch_one(SqlDispatchStore(database), publisher)
+                wait_dispatched(database, publisher)
                 # Remove ONLY this test's random namespace, never flush a shared Redis database.
                 keys = list(broker.scan_iter(match=queue_settings.namespace + ":*"))
                 if keys:
@@ -108,7 +119,7 @@ def test_signed_event_real_redis_celery_ruff_to_database(
             ):
                 wait_complete(database, publisher)
                 assert send(client, str(uuid4()))[0] == 202
-                assert dispatch_one(SqlDispatchStore(database), publisher)
+                wait_dispatched(database, publisher)
                 time.sleep(0.3)
             with database.session() as session:
                 job = session.scalar(select(ReviewJob))

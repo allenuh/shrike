@@ -52,6 +52,10 @@ preinstalled Chromium. Browser downloads never occur during the checks. See
 [dashboard-local.md](runbooks/dashboard-local.md) for browser provisioning and
 ports. Docker, its engine access and loopback listeners must be available.
 
+The current [CI definition](../.github/workflows/ci.yml), added in Phase 9, calls
+this entry point. Workflow source is not evidence of a hosted CI execution.
+Latest portfolio repetitions are summarized in [BENCHMARKS.md](BENCHMARKS.md).
+
 ## Coverage and security matrix
 
 | Area | Executable evidence |

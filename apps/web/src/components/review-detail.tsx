@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useApi } from "@/lib/api";
-import { detailSchema, type Finding } from "@/lib/contracts";
+import { detailSchema, sessionSchema, type Finding } from "@/lib/contracts";
 import { Icon } from "./icons";
 import {
   Badge,
@@ -19,7 +19,13 @@ import {
   useFilters,
 } from "./ui";
 
-export function FindingCard({ finding }: { finding: Finding }) {
+export function FindingCard({
+  finding,
+  demonstration = false,
+}: {
+  finding: Finding;
+  demonstration?: boolean;
+}) {
   return (
     <article className="finding-card" id={`finding-${finding.id}`}>
       <div className="finding-card-top">
@@ -74,13 +80,16 @@ export function FindingCard({ finding }: { finding: Finding }) {
       )}
       <div className="finding-card-footer">
         <span className="muted">Advisory finding · verify in context</span>
-        <GitHubLink href={finding.github_url}>View source</GitHubLink>
+        <GitHubLink href={finding.github_url} demonstration={demonstration}>
+          View source
+        </GitHubLink>
       </div>
     </article>
   );
 }
 export function ReviewDetail({ id }: { id: string }) {
   const filters = useFilters();
+  const session = useApi("auth/session", sessionSchema);
   const result = useApi(
     `v1/dashboard/reviews/${encodeURIComponent(id)}?${filters.apiQuery(["severity", "source", "cursor"], 20)}`,
     detailSchema,
@@ -89,8 +98,14 @@ export function ReviewDetail({ id }: { id: string }) {
     return (
       <ErrorState error={result.error} retry={() => void result.mutate()} />
     );
-  if (!result.data) return <Loading label="Loading review findings" />;
+  if (session.error)
+    return (
+      <ErrorState error={session.error} retry={() => void session.mutate()} />
+    );
+  if (!result.data || !session.data)
+    return <Loading label="Loading review findings" />;
   const data = result.data;
+  const demonstration = session.data?.mode === "demo";
   const review = data.review;
   const files = Object.groupBy(data.findings.items, (f) => f.path);
   return (
@@ -105,6 +120,7 @@ export function ReviewDetail({ id }: { id: string }) {
         description={`Reviewed commit ${review.head_sha.slice(0, 7)} · ${shortDate(review.created_at)} UTC`}
         action={
           <GitHubLink
+            demonstration={demonstration}
             href={`https://github.com/${encodeURIComponent(review.repository_owner)}/${encodeURIComponent(review.repository_name)}/pull/${review.pr_number}`}
           >
             Open pull request
@@ -153,12 +169,21 @@ export function ReviewDetail({ id }: { id: string }) {
           </div>
         </div>
       )}
-      {data.attempts.some((a) => a.provider === "mock") && (
+      {demonstration ? (
         <div className="demo-analysis-note">
           <Icon name="shield" size={15} />
-          Deterministic mock-assisted analysis. This is a pipeline result, not a
-          real model quality assessment.
+          Illustrative seeded review. Findings and timings are invented, not
+          engine output. Semgrep is not implemented. No real GitHub review
+          exists.
         </div>
+      ) : (
+        data.attempts.some((a) => a.provider === "mock") && (
+          <div className="demo-analysis-note">
+            <Icon name="shield" size={15} />
+            Deterministic mock-assisted analysis. This is a pipeline result, not
+            a real model quality assessment.
+          </div>
+        )
       )}
       <div className="detail-layout">
         <div>
@@ -203,7 +228,11 @@ export function ReviewDetail({ id }: { id: string }) {
                   <span>{findings?.length}</span>
                 </div>
                 {findings?.map((finding) => (
-                  <FindingCard finding={finding} key={finding.id} />
+                  <FindingCard
+                    finding={finding}
+                    demonstration={demonstration}
+                    key={finding.id}
+                  />
                 ))}
               </section>
             ))
@@ -263,6 +292,7 @@ export function ReviewDetail({ id }: { id: string }) {
               </p>
               {data.publication?.review_id && (
                 <GitHubLink
+                  demonstration={demonstration}
                   href={`https://github.com/${encodeURIComponent(review.repository_owner)}/${encodeURIComponent(review.repository_name)}/pull/${review.pr_number}#pullrequestreview-${data.publication.review_id}`}
                 >
                   Review #{data.publication.review_id}

@@ -11,6 +11,7 @@ export function Settings() {
   const policy = useApi("v1/dashboard/settings", policySchema);
   const session = useApi("auth/session", sessionSchema);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const storedDensity = useDensity();
   const [densityDraft, setDensity] = useState<string | null>(null);
   const density = densityDraft ?? storedDensity;
@@ -19,7 +20,12 @@ export function Settings() {
     return (
       <ErrorState error={policy.error} retry={() => void policy.mutate()} />
     );
-  if (!policy.data) return <Loading label="Loading settings" />;
+  if (session.error)
+    return (
+      <ErrorState error={session.error} retry={() => void session.mutate()} />
+    );
+  if (!policy.data || !session.data)
+    return <Loading label="Loading settings" />;
   const data = policy.data;
   async function logout() {
     try {
@@ -169,8 +175,10 @@ export function Settings() {
                 saveDensity(density);
                 document.documentElement.dataset.density = density;
                 setSaved(true);
+                setSaveError(false);
               } catch {
                 setSaved(false);
+                setSaveError(true);
               }
             }}
           >
@@ -200,6 +208,7 @@ export function Settings() {
                     onChange={() => {
                       setDensity(option.value);
                       setSaved(false);
+                      setSaveError(false);
                     }}
                   />
                   <span>
@@ -209,6 +218,12 @@ export function Settings() {
                 </label>
               ))}
             </fieldset>
+            {saveError && (
+              <p className="inline-alert" role="alert">
+                This browser blocked preference storage. Your preference was not
+                saved.
+              </p>
+            )}
             <div className="preference-footer">
               <span role="status">
                 {saved

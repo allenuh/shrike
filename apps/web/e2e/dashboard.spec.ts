@@ -24,7 +24,11 @@ test("navigate from review list to file-grouped finding detail", async ({
   await expect(
     page.getByLabel(/Source evidence at src\/storage.py/),
   ).toContainText("SELECT * FROM accounts");
-  await expect(page.getByText(/Deterministic mock-assisted/)).toBeVisible();
+  await expect(page.getByText(/Illustrative seeded review/)).toBeVisible();
+  await expect(page.getByText(/Semgrep is not implemented/)).toBeVisible();
+  await expect(
+    page.locator('a[href^="https://github.com/shrike-demo/"]'),
+  ).toHaveCount(0);
   await page.getByLabel("Filter findings by severity").selectOption("high");
   await expect(
     page.getByRole("heading", { name: "src/payments.py", exact: true }),
