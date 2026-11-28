@@ -125,7 +125,8 @@ uv --cache-dir .cache/uv run --locked --offline --no-sync python scripts/verify.
 
 Choose a new output directory. The command records only executed results in
 `checks.json` and stops on failure. Existing production/development URLs are removed
-from its test environment. CI uses the same command; no hosted CI result is claimed.
+from its test environment. CI runs the same command on GitHub; the first hosted run passed on 2026-11-28
+(recorded in [ROADMAP.md](ROADMAP.md), "Hosted CI").
 
 Stop the API/UI with Ctrl+C. `docker compose --env-file .env.example stop postgres`
 stops the local database and retains its named volume. On restart **reuse the

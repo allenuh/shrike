@@ -4,7 +4,7 @@ Scope: the offline synthetic persistence/read-API demo. All seeded data is inven
 
 ## Prerequisites and dependency setup
 
-Use Python 3.12 (the checkout pins the locally tested 3.12.6 interpreter), uv 0.13.7, and Docker with Linux containers. The current CI workflow runs local checks; hosted CI execution and production hardening remain unverified. PostgreSQL 17 is pinned by image digest in `compose.yaml` and `infra/docker/postgres-image.txt`; keep these references synchronized when deliberately updating it.
+Use Python 3.12 (the checkout pins the locally tested 3.12.6 interpreter), uv 0.13.7, and Docker with Linux containers. The CI workflow runs the same deterministic mock-only checks on GitHub; the first hosted run passed on 2026-11-28 (see the roadmap's "Hosted CI" section). Production hardening remains unverified. PostgreSQL 17 is pinned by image digest in `compose.yaml` and `infra/docker/postgres-image.txt`; keep these references synchronized when deliberately updating it.
 
 The implementation was developed on Windows/PowerShell with Docker Server 29.9.2. Do not assume Docker is running merely because the CLI exists. Dependency/image installation requires registry access; no test requires GitHub, a model API, credentials for those services, or a paid provider.
 

@@ -440,8 +440,9 @@ not a highly available production architecture.
 
 Phases 2-8 are verified to their documented local/mocked scope. Phase 9 adds
 optional cloud configuration and CI workflows with local evidence, while deployed
-acceptance remains incomplete. No persistent user stack, live App/model setup,
-hosted CI run or published feedback is claimed. Remaining foundations, optional
+acceptance remains incomplete. No persistent user stack, live App/model setup
+or published feedback is claimed. The first hosted CI run passed on 2026-11-28
+(see "Hosted CI" below). Remaining foundations, optional
 Semgrep, live publication/OAuth, dashboard hardening, accounting/retention, backup
 restore and cloud acceptance remain separate manual/authorized work. Mocked cost
 tests do not establish an API balance or invoice ceiling.
@@ -541,6 +542,24 @@ Executed checks (Windows x64, Python 3.12.6, Docker 29.9.2):
   repeats and CLI refusal. The existing settlement test now expects 429 to settle at zero.
 
 Unperformed: GitHub App installation/webhook/publication against a real repository,
-dashboard OAuth login, any real model request or live evaluation, and hosted CI. These
+dashboard OAuth login, and any real model request or live evaluation. These
 remain operator steps in the [live setup runbook](runbooks/live-setup.md). Don't record
 them as verified until they actually succeed.
+
+## Hosted CI
+
+The `Local verification` workflow (`.github/workflows/ci.yml`) ran on GitHub for the
+first time after `main` was pushed on 2026-11-28: [run 46101956554](https://github.com/allenuh/shrike/actions/runs/46101956554), triggered
+by `push` at commit `4e34d35`. The single `verify` job on `ubuntu-24.04` ran from
+03:15:21Z to 03:20:14Z, and every step succeeded:
+
+- locked tool installation (uv 0.13.7, `npm ci --ignore-scripts`, Playwright Chromium);
+- pulling the pinned disposable-service images;
+- `scripts/verify.py --frontend --benchmarks` with `AI_PROVIDER=mock` and live LLM off;
+- the mocked Terraform checks;
+- actionlint over the workflows;
+- building the backend, web and TLS images and the container/collector boundary tests.
+
+This is evidence that the deterministic, mock-only checks pass on a clean hosted runner.
+It isn't evidence of live GitHub, OAuth, model or AWS operation. Earlier phase entries
+that say hosted CI was unperformed were accurate on their dates and are kept as written.
