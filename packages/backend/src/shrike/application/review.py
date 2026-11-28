@@ -22,6 +22,9 @@ from shrike.ports.ai_budget import SpendingLedger
 from shrike.ports.execution import RequestAdmission
 from shrike.ports.review import AnalysisStore, Analyzer, LLMProvider
 
+# Raised by the provider adapter only for HTTP 401/403/429 status lines, before any body.
+UNBILLED_REJECTIONS = frozenset({"provider_rate_limited", "provider_unauthorized"})
+
 
 class ReviewEngine:
     def __init__(
@@ -136,9 +139,14 @@ class ReviewEngine:
             if not dry_run and files and count:
                 try:
                     reply = self.provider.review(context, self.limits.max_output_tokens)
-                except ReviewError:
+                except ReviewError as error:
                     if self.provider.name != "mock" and self.ledger is not None:
-                        self.ledger.settle(digest, None, None)
+                        # A definitive pre-generation HTTP rejection is not billed; settle at
+                        # zero. Timeouts and every other failure keep the full reservation.
+                        if error.code in UNBILLED_REJECTIONS:
+                            self.ledger.settle(digest, 0, 0)
+                        else:
+                            self.ledger.settle(digest, None, None)
                     raise
                 input_tokens, output_tokens = reply.input_tokens, reply.output_tokens
                 if self.provider.name != "mock" and self.ledger is not None:

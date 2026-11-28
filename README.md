@@ -7,10 +7,16 @@ reviewer permission to execute their code or decide whether to merge. It combine
 isolated Ruff checks with a validated LLM interface, stores review history, and
 offers a repository-scoped dashboard and an independently opted-in GitHub publisher.
 
-**Status:** locally tested portfolio project. Automatic analysis uses a deterministic
-mock, not a live model. GitHub integrations are tested with mocks. AWS infrastructure
-and release workflows are configured and locally validated, **not deployed**.
+**Status:** locally tested portfolio project, **not yet run against real GitHub or a
+real model**. Automatic analysis uses a deterministic mock by default. A guarded hosted
+OpenAI path for the queue and automatic comment publication exist
+([ADR 0009](docs/adr/0009-queued-hosted-review.md)), but they are verified only with mocked
+transports. The [live setup runbook](docs/runbooks/live-setup.md) lists the remaining
+operator steps. AWS infrastructure is configured and locally validated, **not deployed**.
 Semgrep and automatic content retention are unimplemented; production availability is unverified.
+
+Built with AI coding assistants (OpenAI Codex, Claude Code) working under the project
+rules in [AGENTS.md](AGENTS.md).
 
 ![Shrike dashboard with clearly labeled synthetic demo data](docs/assets/dashboard-demo.png)
 
@@ -45,9 +51,9 @@ flowchart TB
   Redis --> Worker[Celery worker]
   Worker -->|authorize exact revision| GitHub[GitHub App adapter]
   Worker --> Ruff[Isolated Ruff]
-  Worker --> Mock[LLM port: deterministic mock]
+  Worker --> Mock[LLM port: mock default / opt-in guarded OpenAI]
   Worker -->|fenced results| DB
-  DB --> Publisher[Explicit advisory publisher]
+  DB --> Publisher[Advisory publisher: CLI or opt-in auto]
   Publisher -->|COMMENT only| GitHub
   AWS["Optional AWS configuration<br/>Fargate / RDS / ElastiCache / EC2 scanner<br/>Not deployed"] -. deployment mapping .-> API
 ```

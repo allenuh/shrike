@@ -25,7 +25,7 @@ from shrike.analysis_config import AnalysisSettings
 from shrike.application.review import ReviewEngine
 from shrike.config import Settings, parse_grants
 from shrike.domain.access import ReadScope, RepositoryGrant
-from shrike.domain.ai_budget import PriceProfile
+from shrike.domain.ai_budget import PriceProfile, dollars
 from shrike.domain.review import ModelReply, ReviewError, ReviewInput, SourceFile, StrictModel
 from shrike.ports.review import AnalysisStore, LLMProvider
 
@@ -90,6 +90,15 @@ def main() -> None:
     budget = commands.add_parser("budget-init")
     budget.add_argument("--prior-spend-usd", type=Decimal, required=True)
     budget.add_argument("--confirm-reconciled", action="store_true")
+    commands.add_parser("budget-status", help="Print cumulative AI ledger exposure")
+    reconcile = commands.add_parser(
+        "budget-reconcile",
+        help="Settle one uncertain paid call from usage you verified in the provider dashboard",
+    )
+    reconcile.add_argument("--call-id", required=True)
+    reconcile.add_argument("--input-tokens", type=int, required=True)
+    reconcile.add_argument("--output-tokens", type=int, required=True)
+    reconcile.add_argument("--confirm-reconciled", action="store_true")
     args = parser.parse_args()
     database = None
     provider: LLMProvider = MockProvider()
@@ -117,6 +126,17 @@ def main() -> None:
                 max_live=int(os.environ.get("LLM_MAX_LIVE_CONCURRENCY", "1")),
             )
             print(json.dumps({"event": "budget_initialized"}))
+            return
+        if args.command in {"budget-status", "budget-reconcile"}:
+            if args.command == "budget-reconcile" and not args.confirm_reconciled:
+                raise ReviewError("budget_reconciliation_required")
+            database = Database(Settings().database_url.get_secret_value())
+            spend = SqlSpendingLedger(database)
+            if args.command == "budget-status":
+                print(json.dumps(spend.summary()))
+                return
+            actual = spend.reconcile(args.call_id, args.input_tokens, args.output_tokens)
+            print(json.dumps({"event": "call_reconciled", "settled_usd": dollars(actual)}))
             return
         dry = args.command == "analyze" and args.dry_run
         evaluation = args.command == "evaluate"

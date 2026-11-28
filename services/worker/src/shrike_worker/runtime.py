@@ -1,10 +1,12 @@
 import threading
+from collections.abc import Callable
 from datetime import UTC, datetime
+from uuid import UUID
 
 from shrike.adapters.analysis.ruff import RuffAnalyzer
 from shrike.adapters.github.client import GitHubAppClient
 from shrike.adapters.llm.mock import MockProvider
-from shrike.adapters.persistence.analysis import SqlAnalysisStore
+from shrike.adapters.persistence.analysis import SqlAnalysisStore, SqlSpendingLedger
 from shrike.adapters.persistence.database import Database
 from shrike.adapters.persistence.execution import SqlExecutionStore, SqlProviderAdmission
 from shrike.adapters.persistence.ingestion import SqlIngestionStore
@@ -14,10 +16,13 @@ from shrike.application.ingestion import process_one
 from shrike.application.review import ReviewEngine
 from shrike.config import Settings
 from shrike.domain.access import ReadScope, RepositoryGrant
+from shrike.domain.ai_budget import PriceProfile
 from shrike.domain.queue import Envelope, ReviewClaim
 from shrike.domain.review import Candidate, Report, ReviewError, ReviewInput, SelectedFile
+from shrike.hosted import load_pricing, open_provider, require_queued_hosted
+from shrike.ports.ai_budget import SpendingLedger
 from shrike.ports.github import GitHubGateway
-from shrike.ports.review import Analyzer, DeadlineAnalyzer
+from shrike.ports.review import Analyzer, DeadlineAnalyzer, LLMProvider
 
 from .config import QueueSettings
 from .logging import configure_logging
@@ -77,11 +82,32 @@ class Runtime:
         settings: QueueSettings,
         analysis: AnalysisSettings | None = None,
         analyzer: Analyzer | None = None,
+        *,
+        provider: LLMProvider | None = None,
+        ledger: SpendingLedger | None = None,
+        pricing: PriceProfile | None = None,
+        publish: Callable[[UUID], object] | None = None,
     ) -> None:
         self.database, self.github, self.app_id, self.settings = database, github, app_id, settings
         self.analysis = analysis or AnalysisSettings()
-        if self.analysis.provider != "mock":
-            raise ReviewError("queued_provider_must_be_mock")
+        self.ledger: SpendingLedger | None = None
+        self.pricing: PriceProfile | None = None
+        self.provider: LLMProvider
+        if self.analysis.provider == "mock":
+            self.provider = provider or MockProvider()
+        else:
+            # ADR 0009: explicit queue opt-in, single concurrency, live/allowlist, fresh pricing
+            # and the shared cumulative ledger. Any missing gate refuses before work is claimed.
+            require_queued_hosted(self.analysis, settings.concurrency)
+            self.pricing = pricing or load_pricing(self.analysis)
+            self.pricing.check(self.analysis.model, live=True)
+            self.ledger = ledger or SqlSpendingLedger(database)
+            self.provider = provider or open_provider(self.analysis)
+        if self.provider.name != self.analysis.provider or (
+            self.provider.name != "mock" and self.provider.model != self.analysis.model
+        ):
+            raise ReviewError("provider_configuration_mismatch")
+        self.publish = publish
         self.analyzer = analyzer or RuffAnalyzer()
         self.executions = SqlExecutionStore(
             database,
@@ -151,11 +177,18 @@ class Runtime:
             heartbeats.append(thread)
             return ReviewEngine(
                 GuardedAnalyzer(self.executions, claim, self.analyzer),
-                MockProvider(),
+                self.provider,
                 FencedAnalysisStore(self.database, self.executions, claim),
                 self.analysis.limits(),
+                ledger=self.ledger,
+                pricing=self.pricing,
+                live_enabled=self.analysis.live_enabled,
+                allow_private=self.analysis.allow_private,
+                model_allowlist=self.analysis.model_allowlist(),
                 admission=SqlProviderAdmission(
-                    self.database, "mock:mock-v1", self.settings.provider_rpm
+                    self.database,
+                    f"{self.provider.name}:{self.provider.model}",
+                    self.settings.provider_rpm,
                 ),
             )
 
@@ -188,10 +221,37 @@ class Runtime:
                     else "error",
                     correlation=str(claim.request_id),
                 )
+                if outcome == "completed" and self.publish is not None:
+                    self._publish(claim)
         finally:
             done.set()
             for thread in heartbeats:
                 thread.join(timeout=6)
+
+    def _publish(self, claim: ReviewClaim) -> None:
+        # Publication keeps its own durable state (ADR 0005); its failure never changes the
+        # completed review, and uncertain writes stay for reconciliation instead of a resend.
+        state: object = "no_action"
+        try:
+            outcome = self.publish(claim.id) if self.publish else None
+            if outcome is not None:
+                state = getattr(outcome, "state", "unknown")
+        except Exception:
+            state = "publication_failed"
+        self.logger.info(
+            "published",
+            extra={
+                "kind": "publication",
+                "job_id": str(claim.id),
+                "request_id": str(claim.request_id),
+                "outcome": str(state),
+            },
+        )
+
+    def close(self) -> None:
+        close = getattr(self.provider, "close", None)
+        if callable(close):
+            close()
 
 
 def consume_default(envelope: Envelope) -> None:
@@ -203,6 +263,7 @@ def consume_default(envelope: Envelope) -> None:
     if len(key) > 65536:
         raise ReviewError("invalid_github_key")
     database = Database(settings.database_url.get_secret_value())
+    publisher: GitHubAppClient | None = None
     github = GitHubAppClient(
         settings.github_app_id,
         key,
@@ -220,9 +281,35 @@ def consume_default(envelope: Envelope) -> None:
             from shrike.adapters.analysis.ssm import SsmRuffAnalyzer
 
             analyzer = SsmRuffAnalyzer(cloud)
-        Runtime(database, github, settings.github_app_id, queue, analyzer=analyzer).consume(
-            envelope
+        publish: Callable[[UUID], object] | None = None
+        if settings.github_auto_publish_enabled:
+            from shrike.adapters.persistence.publication import SqlPublicationStore
+            from shrike.application.publication import publish_review
+            from shrike.config import parse_grants
+
+            scope = ReadScope(parse_grants(settings.github_publish_repository_grants))
+            publisher = GitHubAppClient(
+                settings.github_app_id,
+                key,
+                client_id=settings.github_app_client_id,
+                publishing_enabled=True,
+            )
+            gateway = publisher
+
+            def publish(job_id: UUID) -> object:
+                return publish_review(
+                    job_id, scope, SqlPublicationStore(database), gateway, settings.github_app_id
+                )
+
+        runtime = Runtime(
+            database, github, settings.github_app_id, queue, analyzer=analyzer, publish=publish
         )
+        try:
+            runtime.consume(envelope)
+        finally:
+            runtime.close()
     finally:
+        if publisher is not None:
+            publisher.close()
         github.close()
         database.dispose()

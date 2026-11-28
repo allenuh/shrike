@@ -15,7 +15,7 @@ from shrike.adapters.persistence.models import (
     Repository,
 )
 from shrike.domain.access import ReadScope, RepositoryGrant
-from shrike.domain.ai_budget import PriceProfile
+from shrike.domain.ai_budget import PriceProfile, dollars
 from shrike.domain.review import Report, ReviewError, ReviewInput
 from shrike.domain.states import InstallationStatus, RepositoryStatus
 
@@ -183,6 +183,50 @@ class SqlSpendingLedger:
                 return total + amount >= budget.warning_micro
         except SQLAlchemyError:
             raise ReviewError("ledger_unavailable") from None
+
+    def summary(self) -> dict[str, object]:
+        """Operator view: cumulative exposure and unsettled call identities (no source/prompts)."""
+        try:
+            with self.database.session() as session:
+                budget = session.get(AiBudget, 1)
+                if budget is None:
+                    raise ReviewError("budget_unreconciled")
+                entries = list(session.scalars(select(AiSpendEntry)))
+        except SQLAlchemyError:
+            raise ReviewError("ledger_unavailable") from None
+        settled = sum(e.settled_micro or 0 for e in entries if e.state == "settled")
+        held = sum(e.reserved_micro for e in entries if e.state != "settled")
+        return {
+            "prior_usd": dollars(budget.prior_micro),
+            "settled_usd": dollars(settled),
+            "reserved_unsettled_usd": dollars(held),
+            "exposure_usd": dollars(budget.prior_micro + settled + held),
+            "warning_usd": dollars(budget.warning_micro),
+            "hard_stop_usd": dollars(budget.hard_micro),
+            "frozen": budget.frozen,
+            "paid_calls": len(entries),
+            "unsettled": [
+                {"call_id": e.id, "state": e.state, "reserved_usd": dollars(e.reserved_micro)}
+                for e in sorted(entries, key=lambda e: e.created_at)
+                if e.state != "settled"
+            ],
+        }
+
+    def reconcile(self, call_id: str, input_tokens: int, output_tokens: int) -> int:
+        """Settle a dispatched/uncertain call from provider-reported usage the operator checked.
+
+        Never releases a reservation without explicit token counts, never unfreezes a budget.
+        """
+        try:
+            with self.database.session() as session:
+                entry = session.get(AiSpendEntry, call_id)
+                if entry is None or entry.state == "settled":
+                    raise ReviewError("reconciliation_not_applicable")
+        except SQLAlchemyError:
+            raise ReviewError("ledger_unavailable") from None
+        actual = self.settle(call_id, input_tokens, output_tokens)
+        assert actual is not None
+        return actual
 
     def settle(
         self, call_id: str, input_tokens: int | None, output_tokens: int | None

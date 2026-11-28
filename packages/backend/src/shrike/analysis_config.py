@@ -52,6 +52,11 @@ class AnalysisSettings(BaseSettings):
     attempts: Literal[1] = Field(default=1, validation_alias="LLM_MAX_REQUEST_ATTEMPTS")
     live_eval_enabled: bool = Field(default=False, validation_alias="LLM_LIVE_EVAL_ENABLED")
     live_eval_max: int = Field(default=0, ge=0, le=5, validation_alias="LLM_LIVE_EVAL_MAX_REQUESTS")
+    # Separate opt-in for the automatic queue (ADR 0009). LLM_LIVE_ENABLED alone is insufficient.
+    queued_hosted_enabled: bool = Field(default=False, validation_alias="AI_QUEUED_HOSTED_ENABLED")
+
+    def model_allowlist(self) -> tuple[str, ...]:
+        return tuple(item for item in self.allowlist.split(",") if item)
 
     def limits(self) -> ReviewLimits:
         return ReviewLimits(

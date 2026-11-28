@@ -94,3 +94,26 @@ def test_mock_dry_run_does_not_invoke_provider(
     )
     main()
     assert json.loads(capsys.readouterr().out)["status"] == "dry_run"
+
+
+def test_budget_reconcile_requires_confirmation_before_any_database_access(
+    cli: None, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "review",
+            "budget-reconcile",
+            "--call-id",
+            "a" * 64,
+            "--input-tokens",
+            "1",
+            "--output-tokens",
+            "1",
+        ],
+    )
+    with pytest.raises(SystemExit) as exit_info:
+        main()
+    assert exit_info.value.code == 2
+    assert "budget_reconciliation_required" in capsys.readouterr().err

@@ -23,6 +23,7 @@ Use `not started`, `in progress`, `blocked`, or `verified`. A phase is `verified
 | 8B | Live model evaluation and operational accounting hardening | Separate follow-up; guarded adapter/ledger brought forward into Phase 4 |
 | 9 | Optional private AWS deployment and OpenTelemetry | In progress: configuration/local validation implemented; no provisioning, apply or deployed acceptance evidence |
 | Final | Portfolio readiness and project handoff | Verified to local scope, 2026-11-08: professional docs/demo/screenshots, audit fixes, 427 backend / 15 frontend / 8 browser tests, builds and repeatable measurements |
+| ADR 0009 | Opt-in hosted model in the queue, worker auto-publication, hosted evaluation | Implemented and verified with mocked transports only, 2026-11-27: 449 backend tests, 89% coverage. **Live GitHub/model operation unperformed**; see the live setup runbook |
 
 Phase 2 supplies backend prerequisites; Phase 3 adds the inbox; Phase 4 adds standalone analysis; Phase 5 connects asynchronous processing. The user-requested Phase 6 publication supersedes 5B under [ADR 0005](adr/0005-github-publication.md); dashboard work initially became 6B. [ADR 0006](adr/0006-saas-dashboard.md) moves the user-requested dashboard into Phase 7 and defers hardening to 7B. Remaining local foundations, optional Semgrep/deployed-runner validation and hardening remain separately requested work. The user-requested Phase 8 evaluation is rebaselined under ADR 0007; hosted operations (8B) and cloud (9) remain separate follow-ups. Cloud does not require a paid model. Historical phase records retain their original validation snapshots.
 
@@ -506,3 +507,40 @@ OAuth/publication, real models, Linux prefork kill behavior and all deployed AWS
 acceptance. Hosted CI execution remains unperformed. Prior Phase 9 still has no
 apply, paid resource or deployed acceptance evidence. Git history/task handoff
 record the authorized portfolio checkpoint; no incomplete cloud phase is auto-pushed.
+
+## ADR 0009: queued hosted review and automatic publication
+
+Requested 2026-11-27 to make the automatic pipeline capable of a real end-to-end review.
+[ADR 0009](adr/0009-queued-hosted-review.md) records the queued-spending design. The
+changes are: the worker builds the guarded OpenAI provider only behind
+`AI_QUEUED_HOSTED_ENABLED`, `REVIEW_MAX_CONCURRENCY=1`, the live opt-in/allowlist and fresh
+verified pricing, using the shared PostgreSQL ledger (`shrike/hosted.py`,
+`shrike_worker/runtime.py`). A completed review is published through the existing
+`publish_review` use case when `GITHUB_AUTO_PUBLISH_ENABLED` and its prerequisites are set.
+Definitive 401/403/429 rejections settle at zero, and timeouts and missing usage keep the
+full reservation. The new `review_cli budget-status`/`budget-reconcile` commands are
+operator-only. `shrike.evaluation --live` runs the labeled corpus through the hosted path
+inside the existing 5-request session ceiling, with rule-agnostic location metrics and an
+`--analyzer none` ablation. All defaults are off, and no migration is needed.
+
+Executed checks (Windows x64, Python 3.12.6, Docker 29.9.2):
+
+- `uv --cache-dir .cache/uv run --locked --offline --no-sync python scripts/verify.py --frontend --output-dir .cache/adr0009/verify-1`
+  completed all 12 steps: 448 passed/3 benchmark skips, 89% coverage, the labeled
+  evaluation unchanged (14 TP/2 FP/2 FN, 0.875), 15 frontend tests, production build,
+  browser secret scan and 8 desktop/mobile E2E.
+- After a final CLI ordering fix and test, `scripts/verify.py --output-dir
+  .cache/adr0009/verify-2` (backend scope) passed: 449 passed/3 skipped, 89% coverage,
+  ruff, format and strict mypy (157 files). The frontend was not changed after run 1.
+- New tests: `tests/integration/test_hosted_queue.py` covers reserve/settle/no resend on
+  redelivery, timeout reservation plus operator reconcile, hard stop before transport,
+  zero-settled 429, auto-publish once, publication failure isolation, and no publish for
+  unfinished jobs. `tests/unit/test_hosted_gates.py` covers every startup gate, pricing
+  freshness, the no-real-client-in-tests guard and auto-publish settings.
+  `tests/unit/test_hosted_evaluation.py` covers location scoring, stop on refusal, no
+  repeats and CLI refusal. The existing settlement test now expects 429 to settle at zero.
+
+Unperformed: GitHub App installation/webhook/publication against a real repository,
+dashboard OAuth login, any real model request or live evaluation, and hosted CI. These
+remain operator steps in the [live setup runbook](runbooks/live-setup.md). Don't record
+them as verified until they actually succeed.

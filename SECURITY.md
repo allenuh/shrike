@@ -53,7 +53,8 @@ private-data lifecycle remain operational gates, not completed guarantees.
 
 ## Paid AI and cloud
 
-Default automatic analysis is mock-only. The standalone hosted adapter needs
+Default automatic analysis is mock-only. The queue can use the hosted adapter only
+through the separate ADR 0009 opt-in, at concurrency 1 with one attempt. The adapter needs
 separate live authorization, verified current pricing/token bounds, an allowlisted
 model, private-code egress consent, a persistent reconciled ledger and finite request
 allowance. Unknown/uncertain cost fails closed; retries do not silently buy new

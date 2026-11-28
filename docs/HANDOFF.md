@@ -24,6 +24,13 @@ Compare `test_celery_pipeline.py` and `test_dashboard_auth.py` with those bounda
 
 ## Outstanding work and risks
 
+0. **Run it live once.** [ADR 0009](adr/0009-queued-hosted-review.md) added an opt-in
+   hosted model in the queue, automatic comment publication, real-model evaluation and
+   ledger status/reconcile commands. All of it is verified with mocked transports only.
+   Follow the [live setup runbook](runbooks/live-setup.md). Until that succeeds, don't
+   describe Shrike as having reviewed a real pull request or used a real model. The
+   per-session live evaluation ceiling is still 5 requests. Covering the 32-case corpus
+   needs an explicit decision to raise it.
 1. Separate admission waiting from execution attempts; extend independently labeled
    security/data-flow/reachability coverage and add a representative holdout corpus.
 2. Implement/review retention and backup restore without losing publication
@@ -46,7 +53,11 @@ visible in [ROADMAP.md](ROADMAP.md). The portfolio phase does not complete those
 ## Three example resume bullets
 
 These describe implemented capabilities and test evidence, not production adoption
-or invented business impact. Keep the local/mock qualifiers when reusing them.
+or invented business impact. Keep the local/mock qualifiers when reusing them. The
+87.5% figure measures Ruff plus a deterministic rule-based mock on a small synthetic
+corpus that the project labeled itself. It is not model accuracy. After a live
+evaluation, replace it with the measured hosted numbers, including the model-only
+(`--analyzer none`) ablation. Don't list AWS as deployed experience.
 
 - Built a Python/TypeScript pull request review platform with FastAPI, Next.js,
   PostgreSQL and Celery/Redis, using a transactional outbox and fenced leases to

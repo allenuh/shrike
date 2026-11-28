@@ -47,6 +47,10 @@ class Settings(BaseSettings):
     github_publish_repository_grants: str = Field(
         default="", validation_alias="GITHUB_PUBLISH_REPOSITORY_GRANTS"
     )
+    # Worker publishes a completed review only to explicitly granted repositories.
+    github_auto_publish_enabled: bool = Field(
+        default=False, validation_alias="GITHUB_AUTO_PUBLISH_ENABLED"
+    )
     github_user_auth_enabled: bool = Field(
         default=False, validation_alias="GITHUB_USER_AUTH_ENABLED"
     )
@@ -89,7 +93,13 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_security(self) -> "Settings":
-        parse_grants(self.github_publish_repository_grants)
+        grants = parse_grants(self.github_publish_repository_grants)
+        if self.github_auto_publish_enabled and (
+            not self.github_publishing_enabled or self.github_mode != "live" or not grants
+        ):
+            raise ValueError(
+                "Automatic publication requires live GitHub, publishing and repository grants"
+            )
         if self.github_user_auth_enabled:
             from cryptography.fernet import Fernet
 

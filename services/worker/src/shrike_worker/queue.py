@@ -16,6 +16,7 @@ from shrike.config import Settings, parse_grants
 from shrike.domain.access import ReadScope
 from shrike.domain.review import ReviewError
 from shrike.domain.states import JobState
+from shrike.hosted import require_queued_hosted
 
 from .celery_app import CeleryPublisher, create_app
 from .config import QueueSettings
@@ -65,9 +66,9 @@ def main() -> None:
                 operations.retry(args.job_id)
                 print(json.dumps({"event": "job_retry_scheduled", "job_id": str(args.job_id)}))
             return
-        if AnalysisSettings().provider != "mock":
-            raise ReviewError("queued_provider_must_be_mock")
         queue_settings = QueueSettings()
+        # Mock by default; the hosted queue path has its own opt-in and gates (ADR 0009).
+        require_queued_hosted(AnalysisSettings(), queue_settings.concurrency)
         app = create_app(queue_settings)
         if args.command == "worker":
             if settings.github_mode != "live" or settings.github_app_private_key_path is None:

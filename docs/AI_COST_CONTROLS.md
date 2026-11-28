@@ -1,6 +1,6 @@
 # Shrike AI cost controls
 
-Status: implemented standalone controls, 2026-11-06, with mocked hosted verification and no real model calls. [ADR 0003](adr/0003-analysis-engine-scope.md) records that scope. Phase 5 adds [asynchronous processing](runbooks/async-processing.md) under ADR 0004 and explicitly restricts queued AI to the mock. The standalone guarded evaluator remains the sole hosted path; future paid queue/retry integration requires separate spending verification. Automated billing reconciliation and real model quality/encoding verification remain deferred.
+Status: implemented standalone controls, 2026-11-06, with mocked hosted verification and no real model calls. [ADR 0003](adr/0003-analysis-engine-scope.md) records that scope. Phase 5 adds [asynchronous processing](runbooks/async-processing.md) under ADR 0004, which restricted queued AI to the mock. [ADR 0009](adr/0009-queued-hosted-review.md) (2026-11-27) is the queued-spending design. It adds a separate `AI_QUEUED_HOSTED_ENABLED` opt-in, single concurrency, one attempt per analysis identity, zero settlement only for 401/403/429 rejections, and operator `budget-status`/`budget-reconcile` commands. It is verified with mocked transports only. Automated billing reconciliation and real model quality/encoding verification remain deferred.
 
 ## Budget and execution policy
 

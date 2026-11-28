@@ -247,10 +247,15 @@ def test_mocked_hosted_engine_settlement(seeded_database: Database, response_kin
             entry = session.scalar(select(AiSpendEntry))
             assert entry is not None
             assert entry.state == (
-                "settled" if response_kind in {"valid", "invalid"} else "uncertain"
+                "settled" if response_kind in {"valid", "invalid", "rate_limit"} else "uncertain"
             )
             if response_kind in {"valid", "invalid"}:
                 assert entry.input_tokens == 100 and entry.settled_micro == 20
+            if response_kind == "rate_limit":
+                # ADR 0009: a 429 status line is a definitive unbilled rejection.
+                assert entry.settled_micro == 0 and entry.input_tokens == 0
+            if response_kind in {"timeout", "missing_usage"}:
+                assert entry.settled_micro is None and entry.reserved_micro > 0
         if response_kind in {"timeout", "rate_limit", "invalid"}:
             assert result.status == "static_only"
             engine.analyze(request)

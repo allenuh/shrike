@@ -157,7 +157,8 @@ No frontend filter grants permission. Production forbids development bearer auth
 The standalone hosted adapter has fixed endpoints, explicit live/private-egress
 opt-ins, verified expiring pricing/token bounds and conservative atomic PostgreSQL
 spending reservations. Missing/uncertain accounting fails closed and survives
-restarts. CI/evaluation/queued work use mocks; no live call is evidence here.
+restarts. CI and tests use mocks. Queued hosted review is opt-in under ADR 0009
+and verified only with mocked transports; no live call is evidence here.
 [AI_COST_CONTROLS.md](AI_COST_CONTROLS.md) details the budget and operational limits.
 
 Logs/manual OTel use allowlisted identifiers/stages/outcomes, not source, prompts,
