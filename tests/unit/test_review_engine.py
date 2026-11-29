@@ -158,11 +158,66 @@ def test_clean_report_has_no_rejection_reasons() -> None:
 
 
 def test_prompt_states_the_accepted_evidence_and_security_rule() -> None:
-    from shrike.application.prompts import PROMPT_VERSION, SYSTEM_PROMPT
+    from shrike.application.prompts import CANONICAL_RULES, PROMPT_VERSION, SYSTEM_PROMPT
 
-    assert PROMPT_VERSION == "review-v2"
+    assert PROMPT_VERSION == "review-v3"
     assert "unsafe-eval-input" in SYSTEM_PROMPT
     assert "character for character" in SYSTEM_PROMPT
+    assert all(f"{rule} (" in SYSTEM_PROMPT for rule in CANONICAL_RULES)
+
+
+def static_finding() -> Candidate:
+    return candidate(
+        rule="F821",
+        severity="medium",
+        confidence=0.95,
+        problem="Undefined name can raise NameError",
+        suggestion="Define or import the name before using it",
+        evidence="value",
+    )
+
+
+def merged(model: Candidate) -> Any:
+    provider = ReplyProvider(ModelOutput(findings=[model]).model_dump_json())
+    analyzer = FakeAnalyzer(findings=(static_finding(),))
+    return ReviewEngine(analyzer, provider, store()).analyze(request())
+
+
+def test_free_form_model_finding_on_a_static_line_corroborates_it() -> None:
+    result = merged(
+        candidate(rule="undefined-name", problem="Name is never defined here", confidence=0.99)
+    )
+    assert len(result.findings) == 1
+    finding = result.findings[0]
+    assert finding.rule == "F821" and finding.analyzers == ("mock", "ruff")
+    assert finding.problem == "Undefined name can raise NameError"
+    assert finding.confidence == 0.99
+
+
+def test_canonical_model_rule_merges_by_identity() -> None:
+    result = merged(candidate(rule="F821", problem="Name is never defined here"))
+    assert [(f.rule, f.analyzers) for f in result.findings] == [("F821", ("mock", "ruff"))]
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        candidate(rule="division-by-zero"),
+        candidate(rule="flaky-retry", category="reliability"),
+        candidate(rule="undefined-name", line=1, path="other.py"),
+    ],
+    ids=["different-canonical-rule", "different-category", "different-location"],
+)
+def test_distinct_model_findings_on_or_near_a_static_line_stay_separate(
+    model: Candidate,
+) -> None:
+    result = merged(model)
+    if model.path == "other.py":
+        # Not a changed file: rejected by evidence validation, never merged.
+        assert len(result.findings) == 1 and result.rejected_findings == 1
+    else:
+        assert len(result.findings) == 2
+        assert {f.analyzers for f in result.findings} == {("ruff",), ("mock",)}
 
 
 @pytest.mark.parametrize(
@@ -390,7 +445,7 @@ def test_cache_includes_policy_model_and_prompt(monkeypatch: pytest.MonkeyPatch)
     first = engine.analyze(request())
     provider.model = "mock-v2"
     second = engine.analyze(request())
-    monkeypatch.setattr("shrike.application.review.PROMPT_VERSION", "review-v3")
+    monkeypatch.setattr("shrike.application.review.PROMPT_VERSION", "review-variant")
     third = engine.analyze(request())
     assert len({first.analysis_hash, second.analysis_hash, third.analysis_hash}) == 3
     assert analyzer.calls == 3 and not third.cache_hit

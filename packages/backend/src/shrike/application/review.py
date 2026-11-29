@@ -8,7 +8,13 @@ from pydantic import ValidationError
 
 from shrike.application.diff import select_files
 from shrike.application.evidence import eval_input
-from shrike.application.prompts import PROMPT_VERSION, SYSTEM_PROMPT, build_context, payload
+from shrike.application.prompts import (
+    CANONICAL_RULES,
+    PROMPT_VERSION,
+    SYSTEM_PROMPT,
+    build_context,
+    payload,
+)
 from shrike.domain.ai_budget import PriceProfile, dollars
 from shrike.domain.review import (
     Candidate,
@@ -194,6 +200,8 @@ class ReviewEngine:
             if line["changed"]
         }
         normalized: dict[str, Finding] = {}
+        # Static findings by location and category; Ruff candidates are listed first.
+        static_at: dict[tuple[str, int, str], str] = {}
         rejected = 0
         reasons: dict[str, int] = {}
         for candidate, analyzer in candidates:
@@ -220,23 +228,19 @@ class ReviewEngine:
             # additionally include normalized explanation to avoid merging unrelated claims.
             issue = (
                 candidate.rule
-                if candidate.rule
-                in {
-                    "F821",
-                    "F823",
-                    "F601",
-                    "F602",
-                    "F631",
-                    "B006",
-                    "B012",
-                    "division-by-zero",
-                    "unsafe-eval-input",
-                }
+                if candidate.rule in CANONICAL_RULES
                 else (candidate.rule + re.sub(r"\W+", " ", candidate.problem.lower()).strip())
             )
             fingerprint = hashlib.sha256(
                 f"{candidate.path}:{candidate.line}:{issue}".encode()
             ).hexdigest()
+            location = (candidate.path, candidate.line, candidate.category)
+            if analyzer == "ruff":
+                static_at.setdefault(location, fingerprint)
+            elif candidate.rule not in CANONICAL_RULES and location in static_at:
+                # A free-form model rule on a line and category Ruff already flagged corroborates
+                # that finding instead of duplicating it. A different canonical rule stays apart.
+                fingerprint = static_at[location]
             old = normalized.get(fingerprint)
             severity = candidate.severity
             if analyzer != "ruff" and severity == "critical":
