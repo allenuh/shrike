@@ -15,7 +15,7 @@ from shrike.adapters.persistence.models import (
     Repository,
 )
 from shrike.domain.access import ReadScope, RepositoryGrant
-from shrike.domain.ai_budget import PriceProfile, dollars
+from shrike.domain.ai_budget import LIVE_EVAL_REQUEST_CEILING, PriceProfile, dollars
 from shrike.domain.review import Report, ReviewError, ReviewInput
 from shrike.domain.states import InstallationStatus, RepositoryStatus
 
@@ -126,7 +126,7 @@ class SqlSpendingLedger:
                     )
                     if (
                         self.evaluation_limit is None
-                        or not 1 <= self.evaluation_limit <= 5
+                        or not 1 <= self.evaluation_limit <= LIVE_EVAL_REQUEST_CEILING
                         or len(entries) >= self.evaluation_limit
                         or any(entry.evaluation_limit != self.evaluation_limit for entry in entries)
                     ):

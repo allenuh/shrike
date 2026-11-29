@@ -11,6 +11,7 @@ from pydantic import SecretStr, ValidationError
 from shrike.adapters.persistence.database import Database
 from shrike.analysis_config import AnalysisSettings
 from shrike.config import Settings
+from shrike.domain.ai_budget import LIVE_EVAL_REQUEST_CEILING
 from shrike.domain.review import ReviewError
 from shrike.hosted import load_pricing, open_provider, require_queued_hosted
 from shrike_worker.config import QueueSettings
@@ -125,3 +126,14 @@ def test_auto_publish_requires_live_publishing_and_grants(tmp_path: Path) -> Non
         github_publish_repository_grants="1:2",
     )
     assert settings.github_auto_publish_enabled
+
+
+def test_live_eval_ceiling_setting_matches_the_ledger(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert LIVE_EVAL_REQUEST_CEILING == 32
+    monkeypatch.setenv("LLM_LIVE_EVAL_MAX_REQUESTS", "32")
+    assert AnalysisSettings().live_eval_max == 32
+    monkeypatch.setenv("LLM_LIVE_EVAL_MAX_REQUESTS", "33")
+    with pytest.raises(ValidationError):
+        AnalysisSettings()
+    monkeypatch.delenv("LLM_LIVE_EVAL_MAX_REQUESTS")
+    assert AnalysisSettings().live_eval_max == 0

@@ -59,8 +59,10 @@ the manual path.
   rejection. Revisit it if provider billing documentation says otherwise.
 - Publishing inline on the review task couples timing, not state. A slow GitHub write
   delays the next message on that worker. It can't corrupt the review.
-- The live evaluation ceiling remains 5 requests per session. Raising it to cover the
-  32-case corpus is a separate user decision.
+- The live evaluation ceiling was 5 requests per session. On 2026-11-29 the user
+  explicitly raised it to 32, the corpus size (`LIVE_EVAL_REQUEST_CEILING`, enforced by
+  both the settings and the ledger), so the hosted model can be measured on the whole
+  corpus. The cumulative warning/hard-stop thresholds and the per-review cap are unchanged.
 
 ## Affected documents and migration
 

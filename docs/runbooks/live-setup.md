@@ -103,19 +103,20 @@ If a request timed out, `budget-status` lists an `uncertain` call. Hosted review
 stops (Ruff-only results) until you check the real usage and run
 `budget-reconcile --call-id <id> --input-tokens <n> --output-tokens <n> --confirm-reconciled`.
 
-## 5. Optional real-model evaluation (costs money, at most 5 requests)
+## 5. Optional real-model evaluation (costs money, at most 32 requests per session)
 
-With `LLM_LIVE_EVAL_ENABLED=true` and `LLM_LIVE_EVAL_MAX_REQUESTS=5`, run the labeled
+With `LLM_LIVE_EVAL_ENABLED=true` and `LLM_LIVE_EVAL_MAX_REQUESTS=32`, run the labeled
 corpus through the guarded path with a new session UUID each time:
 
 ```text
-python -m shrike.evaluation --live --session <new-uuid> --max-requests 5 --analyzer none --output .cache/live-eval/<new-file>.json
+python -m shrike.evaluation --live --session <new-uuid> --max-requests 32 --analyzer none --output .cache/live-eval/<new-file>.json
 ```
 
 `--analyzer none` measures the model alone, and `ruff` measures the combination. Both
 strict rule+line and rule-agnostic location metrics are reported, along with reported
-cost. The 5-request ceiling is enforced by the ledger. Covering all 32 cases needs a
-deliberate decision to raise it.
+cost. The ledger enforces the per-session ceiling (`LIVE_EVAL_REQUEST_CEILING`, 32, the
+corpus size), and the ledger's cumulative thresholds still apply. At about $0.00025 per
+case, a full session costs roughly $0.01.
 
 ## 6. Record evidence honestly
 

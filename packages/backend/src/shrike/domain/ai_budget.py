@@ -5,6 +5,10 @@ from pydantic import Field, model_validator
 
 from shrike.domain.review import ReviewError, StrictModel
 
+# Paid requests allowed in one live evaluation session: the size of the labeled corpus.
+# Raised from 5 to 32 by explicit user decision on 2026-11-29; changing it again needs one.
+LIVE_EVAL_REQUEST_CEILING = 32
+
 
 class PriceProfile(StrictModel):
     model: str

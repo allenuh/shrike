@@ -31,8 +31,8 @@ Compare `test_celery_pipeline.py` and `test_dashboard_auth.py` with those bounda
    [ROADMAP.md](ROADMAP.md)). That is a smoke test. No real-model precision/recall has
    been measured until the labeled corpus runs through `shrike.evaluation --live`.
    The model's duplicate of a Ruff finding on the same line is not yet merged. The
-   per-session live evaluation ceiling is still 5 requests. Covering the 32-case corpus
-   needs an explicit decision to raise it.
+   per-session live evaluation ceiling is 32 requests, the corpus size, raised from 5 by
+   explicit user decision on 2026-11-29.
 1. Separate admission waiting from execution attempts; extend independently labeled
    security/data-flow/reachability coverage and add a representative holdout corpus.
 2. Implement/review retention and backup restore without losing publication

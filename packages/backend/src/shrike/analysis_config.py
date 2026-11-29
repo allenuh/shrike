@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from shrike.domain.ai_budget import LIVE_EVAL_REQUEST_CEILING
 from shrike.domain.review import ReviewLimits
 
 
@@ -51,7 +52,9 @@ class AnalysisSettings(BaseSettings):
     timeout: int = Field(default=30, ge=1, le=30, validation_alias="LLM_REQUEST_TIMEOUT_SECONDS")
     attempts: Literal[1] = Field(default=1, validation_alias="LLM_MAX_REQUEST_ATTEMPTS")
     live_eval_enabled: bool = Field(default=False, validation_alias="LLM_LIVE_EVAL_ENABLED")
-    live_eval_max: int = Field(default=0, ge=0, le=5, validation_alias="LLM_LIVE_EVAL_MAX_REQUESTS")
+    live_eval_max: int = Field(
+        default=0, ge=0, le=LIVE_EVAL_REQUEST_CEILING, validation_alias="LLM_LIVE_EVAL_MAX_REQUESTS"
+    )
     # Separate opt-in for the automatic queue (ADR 0009). LLM_LIVE_ENABLED alone is insufficient.
     queued_hosted_enabled: bool = Field(default=False, validation_alias="AI_QUEUED_HOSTED_ENABLED")
 

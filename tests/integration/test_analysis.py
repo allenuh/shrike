@@ -32,7 +32,7 @@ from shrike.adapters.persistence.models import (
 )
 from shrike.application.review import ReviewEngine
 from shrike.domain.access import ReadScope, RepositoryGrant
-from shrike.domain.ai_budget import PriceProfile
+from shrike.domain.ai_budget import LIVE_EVAL_REQUEST_CEILING, PriceProfile
 from shrike.domain.review import Candidate, ReviewError, SelectedFile
 from shrike.domain.states import InstallationStatus
 from shrike.review_cli import EvalCase, snapshot
@@ -129,6 +129,25 @@ def test_per_review_and_evaluation_caps_persist(database: Database) -> None:
     with pytest.raises(ReviewError, match="budget_exceeded"):
         SqlSpendingLedger(database).reserve(identity("c"), 100, price, 500, 100, "same-review")
     SqlSpendingLedger(database).reserve(identity("d"), 100, price, 500, 100, "other-review")
+
+
+def test_evaluation_session_ceiling_is_the_corpus_size(database: Database) -> None:
+    initialize_budget(database, 0, confirmed=True)
+    price = profile()
+    with pytest.raises(ReviewError, match="evaluation_request_limit"):
+        SqlSpendingLedger(
+            database,
+            evaluation_session=str(uuid4()),
+            evaluation_limit=LIVE_EVAL_REQUEST_CEILING + 1,
+        ).reserve(identity("over"), 100, price, 500, 100, "over-review")
+    ledger = SqlSpendingLedger(
+        database, evaluation_session=str(uuid4()), evaluation_limit=LIVE_EVAL_REQUEST_CEILING
+    )
+    for n in range(LIVE_EVAL_REQUEST_CEILING):
+        ledger.reserve(identity(f"case-{n}"), 100, price, 500, 100, f"review-{n}")
+        ledger.settle(identity(f"case-{n}"), 500, 100)
+    with pytest.raises(ReviewError, match="evaluation_request_limit"):
+        ledger.reserve(identity("one-more"), 100, price, 500, 100, "review-extra")
 
 
 def test_usage_overrun_freezes_budget(database: Database) -> None:
