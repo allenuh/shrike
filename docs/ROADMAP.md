@@ -17,7 +17,7 @@ Use `not started`, `in progress`, `blocked`, or `verified`. A phase is `verified
 | 4 | Standalone AI-assisted analysis, guarded provider, reports and cost ledger | Verified to offline/mocked scope: 267 tests, isolated Ruff, migrations, budget/cache/security checks, lint/types and evaluation passed |
 | 5 | Asynchronous ingestion/review processing through Redis/Celery | Verified locally: real transport/storage/scanner, mocked GitHub/AI; fenced retries/concurrency/recovery and guarded operations pass |
 | 6 | Independent GitHub advisory publication and recovery (formerly 5B) | Verified locally: 349 tests, 91% coverage, mocked GitHub publication and real PostgreSQL/Redis/Celery/Ruff; evidence below |
-| 7 | Authenticated Shrike dashboard (formerly 6B) | Verified locally: 378 backend tests, 10 frontend unit/component tests, 8 desktop/mobile E2E tests, frontend checks and production build; live OAuth remains manual |
+| 7 | Authenticated Shrike dashboard (formerly 6B) | Verified locally: 378 backend tests, 10 frontend unit/component tests, 8 desktop/mobile E2E tests, frontend checks and production build; one live sign-in recorded under "Live verification" |
 | 7B | Local MVP hardening and portfolio evidence | Testing/failure/load covered locally; portfolio deliverables verified below. Retention, backup/restore and deployed gates remain incomplete |
 | 8 | Production-readiness testing and measurable system evaluation | Verified locally: 385 backend tests plus 2 runner tests, 10 frontend tests, 8 E2E, labeled metrics, API/queue load evidence; limitations below |
 | 8B | Live model evaluation and operational accounting hardening | Separate follow-up; guarded adapter/ledger brought forward into Phase 4 |
@@ -265,7 +265,7 @@ Verified implementation (2026-11-07 client date):
 - `npm run test:e2e` with `NEXT_TELEMETRY_DISABLED=1`: **8 passed in 7.5 seconds**, using the production build and installed Microsoft Edge on desktop 1440x1000 and mobile 390x844. Tests navigate review list to file-grouped finding/evidence, filter and page, reset cursors, verify no document overflow, browse repository-specific reviews, persist/reload density, inspect honest unavailable telemetry, exercise mobile keyboard focus/Escape, and refuse demo writes. In-app browser inspection independently confirmed real pagination and the corrected narrow layout; synthetic desktop/mobile screenshots were visually inspected.
 - Initial frontend checks found one overly broad test alert selector and lint/style issues, corrected before verification. Initial E2E runs had 5/6 then 7/8 passes because a visually hidden table label escaped the scroll container and widened mobile layout, disrupting emulated pointer hit testing. Establishing the table scroll container as the containing block fixed it; the same pointer test now passes and an explicit overflow assertion protects the boundary. Initial restricted Windows test cleanup required stopping only task-owned processes; the final unrestricted run exited normally. No failed check was bypassed or represented as passing.
 - Backend checkpoint committed as `525302c` (`feat(auth): add server sessions and scoped dashboard read APIs`). The frontend checkpoint/phase push are recorded in Git history and the task report after final staged review. The local phase is verified; full production SaaS hosting/authentication compatibility is not claimed.
-- [dashboard-local.md](runbooks/dashboard-local.md) documents exact demo/live setup, test commands, repository-scoped metrics, operational telemetry limits and manual validation. Real GitHub OAuth/App setup and live end-to-end verification remain **unperformed**. No paid AI call, private-code fetch, cloud deployment, global worker heartbeat or broker health claim is made.
+- [dashboard-local.md](runbooks/dashboard-local.md) documents exact demo/live setup, test commands, repository-scoped metrics, operational telemetry limits and manual validation. Real GitHub OAuth/App setup and live end-to-end verification remained **unperformed** at this phase; a first live sign-in is recorded under "Live verification". No paid AI call, private-code fetch, cloud deployment, global worker heartbeat or broker health claim is made.
 
 ## Phase 7B: local MVP hardening and demonstration
 
@@ -663,3 +663,16 @@ the model. Full 32-case reruns: model+Ruff location 16/16, 0/17 clean flagged, s
 P/R 0.94/1.00. The model-alone result is inflated because the prompt names the
 corpus's rule families (see [EVALUATION.md](EVALUATION.md)). Cumulative ledger: 127 calls,
 $0.010300, none uncertain.
+
+### 2026-11-29: dashboard sign-in with GitHub
+
+With `$EnableDashboard = $true` in the Windows helper (`scripts/live_env.example.ps1`),
+the API was restarted with `GITHUB_USER_AUTH_ENABLED=true`, `ENABLE_DEV_AUTH=false`,
+the App's client secret and a persistent Fernet key. The web server ran in a separate
+terminal with no backend secrets (`SHRIKE_WEB_MODE=live`, loopback origins). The
+operator signed in at `http://127.0.0.1:3000/login` with GitHub and signed out twice.
+`dashboard_sessions` then held one active session (encrypted user token, one-hour
+expiry). The two signed-out sessions had their stored tokens removed and their expiry
+set to the sign-out time. Token values were never printed. Not yet recorded: the UI's
+repository list, back/reload after sign-out, a second account, guessed UUIDs and
+access removal.

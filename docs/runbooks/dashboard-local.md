@@ -88,7 +88,7 @@ mocked OAuth/token exchange, session encryption/expiry/logout/replay, two-user
 resource isolation, revocation, scoped aggregates, pagination and evidence access.
 It never edits an existing user database or makes a real GitHub/model request.
 
-## Authenticated live configuration (manual, unperformed)
+## Authenticated live configuration (manual)
 
 Use the separate integration database/App in [github-app-manual.md](github-app-manual.md)
 and the [async runbook](async-processing.md). Ingest the App's selected repository
@@ -155,7 +155,15 @@ CORS bypass or public backend credential is needed. Configure external reverse
 proxies to avoid logging OAuth query strings, cookies, credentials or API response
 bodies. Next request logging is disabled and FastAPI access logs must remain off.
 
-## Manual live end-to-end validation (unperformed)
+## Manual live end-to-end validation (partly performed)
+
+On 2026-11-29 the operator signed in through `/login` with the real GitHub App on
+loopback HTTP (`APP_ENV=development`) and signed out twice. PostgreSQL then held one
+active session with a Fernet-encrypted user token and a one-hour expiry. Each
+signed-out session had its stored token removed and its expiry set to the sign-out
+time. Not yet recorded: which repositories the UI listed, back/reload after
+sign-out, a second account, guessed UUIDs, removed access and GitHub outage
+behavior. See "Live verification" in [ROADMAP.md](../ROADMAP.md).
 
 Sign in through `/login` using a deliberately selected test account. GitHub is the
 only authorization destination. OAuth state must return to the exact registered
