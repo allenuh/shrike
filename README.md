@@ -2,23 +2,10 @@
 
 **Advisory pull request review, with a traceable path from webhook to finding.**
 
-Shrike helps Python maintainers inspect changes without giving an automated
-reviewer permission to execute their code or decide whether to merge. It combines
-isolated Ruff checks with a validated LLM interface, stores review history, and
-offers a repository-scoped dashboard and an independently opted-in GitHub publisher.
-
-**Status:** locally tested portfolio project. On 2026-11-29 it reviewed a real pull
-request end to end on GitHub, first with the deterministic mock and then with a hosted
-OpenAI model (`gpt-6-luna`) through the guarded, ledger-accounted queue path
-([ADR 0009](docs/adr/0009-queued-hosted-review.md)). On one synthetic PR it posted all
-four planted defects with no false positive, for $0.000256. That is a single smoke
-test, not an accuracy measurement; see "Live verification" in the
-[roadmap](docs/ROADMAP.md). Automatic analysis uses the mock by default. The [live setup runbook](docs/runbooks/live-setup.md) lists the remaining
-operator steps. AWS infrastructure is configured and locally validated, **not deployed**.
-Semgrep and automatic content retention are unimplemented; production availability is unverified.
-
-Built with AI coding assistants (OpenAI Codex, Claude Code) working under the project
-rules in [AGENTS.md](AGENTS.md).
+Shrike is a GitHub App that reviews Python pull requests with Ruff and a language
+model, then posts the findings as one comment review. It never runs your code, approves
+a pull request or merges it, and a dashboard shows past reviews for the repositories
+you can access.
 
 ![Shrike dashboard with clearly labeled synthetic demo data](docs/assets/dashboard-demo.png)
 
