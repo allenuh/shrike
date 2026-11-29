@@ -15,7 +15,7 @@ export function Heading({
 }: {
   eyebrow?: string;
   title: string;
-  description: string;
+  description?: string;
   action?: ReactNode;
 }) {
   return (
@@ -23,7 +23,7 @@ export function Heading({
       <div>
         {eyebrow && <div className="eyebrow">{eyebrow}</div>}
         <h1>{title}</h1>
-        <p>{description}</p>
+        {description && <p>{description}</p>}
       </div>
       {action && <div className="heading-action">{action}</div>}
     </div>
@@ -122,13 +122,13 @@ export function ErrorState({
       </span>
       <h2>
         {error instanceof ApiError && error.status === 401
-          ? "Your session has ended"
-          : "Something interrupted the request"}
+          ? "Session expired"
+          : "Request failed"}
       </h2>
       <p>
         {error instanceof ApiError
           ? error.message
-          : "The service is unavailable. Your data has not been changed."}
+          : "The service is unavailable. Nothing was changed."}
       </p>
       {error instanceof ApiError && error.status === 401 ? (
         <Link href="/login" className="button button-primary">
@@ -348,11 +348,8 @@ export function GitHubLink({
 }) {
   if (demonstration)
     return (
-      <span
-        className="muted"
-        title="Synthetic demo location; no GitHub resource exists"
-      >
-        Demo location · no GitHub link
+      <span className="muted" title="Demo data has no GitHub location">
+        No GitHub link in demo
       </span>
     );
   return (

@@ -41,18 +41,8 @@ export function Settings() {
   }
   return (
     <>
-      <Heading
-        title="Settings"
-        description="Understand how reviews run. Keep your account and workspace in view."
-      />
+      <Heading title="Settings" />
       <div className="settings-layout">
-        <div className="settings-section">
-          <h2>GitHub integration</h2>
-          <p>
-            Repository access follows your GitHub identity and the App’s
-            installation.
-          </p>
-        </div>
         <Panel
           title={
             session.data?.mode === "demo"
@@ -68,8 +58,8 @@ export function Settings() {
               <strong>{session.data?.login || "Your account"}</strong>
               <p>
                 {session.data?.mode === "demo"
-                  ? "Read-only fixture data. No GitHub connection or credentials."
-                  : "Access is revalidated server-side on every request."}
+                  ? "Read-only sample data. Not connected to GitHub."
+                  : "Repository access is checked with GitHub on every request."}
               </p>
             </div>
             <Badge
@@ -78,10 +68,10 @@ export function Settings() {
           </div>
           <div className="settings-row">
             <div>
-              <strong>Session management</strong>
+              <strong>Session</strong>
               <p>
-                Opaque HttpOnly cookies; provider tokens stay encrypted on the
-                server.
+                HttpOnly session cookie. GitHub tokens are stored encrypted on
+                the server.
               </p>
             </div>
             {session.data?.mode === "live" ? (
@@ -89,7 +79,7 @@ export function Settings() {
                 Sign out
               </button>
             ) : (
-              <span className="muted">No live session</span>
+              <span className="muted">Not available in demo</span>
             )}
           </div>
           {logoutError && (
@@ -98,15 +88,9 @@ export function Settings() {
             </p>
           )}
         </Panel>
-        <div className="settings-section">
-          <h2>Review preferences</h2>
-          <p>
-            The workspace uses one reviewed analysis policy. Operational changes
-            happen outside the dashboard.
-          </p>
-        </div>
+
         <Panel
-          title="Current review policy"
+          title="Review policy"
           action={
             <span className="read-only-label">
               <Icon name="lock" size={12} />
@@ -117,22 +101,22 @@ export function Settings() {
           <div className="settings-row">
             <div>
               <strong>Language</strong>
-              <p>Analysis is limited to eligible changed files.</p>
+              <p>Only changed files in this language are analyzed.</p>
             </div>
             <span className="value-label">{data.supported_language}</span>
           </div>
           <div className="settings-row">
             <div>
               <strong>AI provider</strong>
-              <p>Deterministic mock for automatic review processing.</p>
+              <p>Used for automatic reviews.</p>
             </div>
             <Badge value={data.ai_provider} />
           </div>
           <div className="settings-row">
             <div>
-              <strong>Publication threshold</strong>
+              <strong>Publication threshold</strong>{" "}
               <p>
-                Medium or higher correctness, security, and reliability issues.
+                Medium or higher correctness, security and reliability findings.
               </p>
             </div>
             <span className="value-label">
@@ -142,7 +126,9 @@ export function Settings() {
           <div className="settings-row">
             <div>
               <strong>Comment limit</strong>
-              <p>Invalid inline locations fall back to the review summary.</p>
+              <p>
+                Findings that can’t be placed inline go in the review summary.
+              </p>
             </div>
             <span className="value-label">
               {data.maximum_published_findings} findings / review
@@ -152,19 +138,14 @@ export function Settings() {
             <div>
               <strong>GitHub publishing</strong>
               <p>
-                No automatic approval, rejection, merge, or code modification.
+                Comments only. Never approves, requests changes, merges or edits
+                code.
               </p>
             </div>
             <Badge value={data.publishing} />
           </div>
         </Panel>
-        <div className="settings-section">
-          <h2>Display preferences</h2>
-          <p>
-            Personal to this browser. These controls don’t change review
-            behavior.
-          </p>
-        </div>
+
         <Panel title="Table density">
           <form
             className="preference-form"
@@ -187,12 +168,12 @@ export function Settings() {
                 {
                   value: "comfortable",
                   label: "Comfortable",
-                  detail: "A little more room to scan.",
+                  detail: "Default row height",
                 },
                 {
                   value: "compact",
                   label: "Compact",
-                  detail: "More reviews in the same space.",
+                  detail: "Shorter rows",
                 },
               ].map((option) => (
                 <label
@@ -227,7 +208,7 @@ export function Settings() {
               <span role="status">
                 {saved
                   ? "Saved to this browser."
-                  : "Only table spacing is affected."}
+                  : "Applies to tables in this browser."}
               </span>
               <button className="button button-primary" type="submit">
                 Save preference

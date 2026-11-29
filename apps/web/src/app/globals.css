@@ -1284,24 +1284,10 @@ html[data-density="compact"] .reviews-table td {
 
 /* Settings: labelled groups, each a single panel. */
 .settings-layout {
-  display: grid;
-  grid-template-columns: minmax(200px, 300px) minmax(0, 1fr);
-  gap: 24px 40px;
-  align-items: start;
-}
-.settings-section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-top: 14px;
-}
-.settings-section h2 {
-  font-size: 19px;
-  letter-spacing: -0.02em;
-}
-.settings-section p {
-  font-size: 14px;
-  color: var(--muted);
+  gap: 24px;
+  max-width: 880px;
 }
 .settings-layout .panel {
   gap: 0;
@@ -1561,169 +1547,42 @@ html[data-density="compact"] .reviews-table td {
 .login-page {
   min-height: 100dvh;
   display: flex;
-  flex-direction: column;
-}
-.login-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 20px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
-}
-.login-header a:not(.brand) {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-2);
-}
-.login-main {
-  flex: 1;
-  width: 100%;
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: 56px 32px 32px;
-  display: flex;
-  flex-direction: column;
-  gap: 48px;
-}
-.login-hero {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 48px;
-}
-.login-copy {
-  flex: 1 1 480px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-}
-.login-copy h1 {
-  font-size: 68px;
-  line-height: 0.98;
-  letter-spacing: -0.06em;
-}
-.login-copy > div > p {
-  margin-top: 18px;
-  max-width: 540px;
-  font-size: 18px;
-  font-weight: 500;
-  color: var(--text-2);
-}
-.login-form {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}
-.login-button {
-  min-width: 260px;
-  justify-content: space-between;
-  min-height: 50px;
-  font-size: 16px;
-}
-.login-form p {
-  max-width: 540px;
-  font-size: 14px;
-  color: var(--muted);
-}
-.login-art {
-  flex: 1 1 420px;
-  min-width: 0;
-  display: flex;
   align-items: center;
   justify-content: center;
-  padding: 48px 24px;
-  border-radius: var(--r-panel);
-  background-color: var(--sunken);
-  background-image: radial-gradient(
-    rgba(237, 240, 231, 0.09) 1px,
-    transparent 1px
-  );
-  background-size: 18px 18px;
-  box-shadow:
-    inset 0 2px 6px rgba(0, 0, 0, 0.7),
-    inset 0 0 0 1px rgba(237, 240, 231, 0.04);
+  padding: 32px 16px;
 }
-.example-comment {
+.login-main {
   width: 100%;
-  max-width: 420px;
-  padding: 8px;
-  border-radius: 10px;
-  background: #2a3025;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 20px 50px rgba(0, 0, 0, 0.55);
-}
-.example-comment > div {
+  max-width: 380px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  border-radius: var(--r-panel);
-  background: var(--panel);
-}
-.example-comment header {
-  display: flex;
   align-items: center;
-  justify-content: space-between;
-  font-weight: 500;
+  gap: 20px;
+  text-align: center;
 }
-.example-comment header span:last-child {
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--muted);
+.login-main .brand-mark {
+  width: 44px;
+  height: 44px;
 }
-.example-comment header .brand-mark {
-  width: 24px;
-  height: 24px;
+.login-main h1 {
+  font-size: 26px;
+  letter-spacing: -0.03em;
 }
-.example-comment header > span:first-child {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.example-code {
+.login-form {
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
-  border-radius: var(--r-button);
-  background: var(--sunken);
-  box-shadow: var(--sink);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.example-code span {
-  color: var(--muted);
-}
-.example-comment .tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.login-principles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 2px;
+  gap: 14px;
+  padding: 20px;
   border-radius: var(--r-panel);
-  overflow: hidden;
-  background: var(--sunken);
-}
-.login-principles > div {
-  display: flex;
-  gap: 12px;
-  padding: 18px 20px;
   background: var(--panel);
+  border: 1px solid rgba(237, 240, 231, 0.06);
 }
-.login-principles strong {
-  display: block;
-  font-weight: 500;
+.login-button {
+  width: 100%;
 }
-.login-principles p {
+.login-form p,
+.login-note {
   font-size: 14px;
   color: var(--muted);
 }
@@ -1799,13 +1658,6 @@ html[data-density="compact"] .reviews-table td {
     border: 0;
     background: rgba(0, 0, 0, 0.55);
   }
-  .settings-layout {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-  .settings-section {
-    padding-top: 12px;
-  }
 }
 @media (max-width: 720px) {
   .app-header {
@@ -1851,17 +1703,6 @@ html[data-density="compact"] .reviews-table td {
   }
   .select-label select {
     min-width: 0;
-  }
-  .login-main {
-    padding: 32px 16px 24px;
-    gap: 32px;
-  }
-  .login-copy h1 {
-    font-size: 44px;
-  }
-  .login-button {
-    min-width: 0;
-    width: 100%;
   }
 }
 @media (prefers-reduced-motion: reduce) {

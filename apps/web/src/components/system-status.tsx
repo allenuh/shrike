@@ -25,11 +25,10 @@ export function SystemStatus() {
     <>
       <Heading
         title="System status"
-        description="A scoped view of review processing. Evidence over assumptions."
         action={
           <button className="button" onClick={() => void result.mutate()}>
             <Icon name="refresh" size={15} />
-            Refresh snapshot
+            Refresh
           </button>
         }
       />
@@ -43,9 +42,7 @@ export function SystemStatus() {
               ? "Demo operational snapshot"
               : "Database snapshot available"}
           </h2>
-          <p>
-            As of {shortDate(data.as_of)} UTC · Accessible repositories only
-          </p>
+          <p>As of {shortDate(data.as_of)} UTC</p>
         </div>
         <Badge
           value={
@@ -71,21 +68,18 @@ export function SystemStatus() {
         <Stat
           label="Waiting to retry"
           value={String(data.retry_wait)}
-          detail="Database-scheduled retry wait"
+          detail="Scheduled retries"
           icon="refresh"
         />
         <Stat
           label="Publication uncertainty"
           value={String(data.uncertain_publications)}
-          detail="Inflight, uncertain, or partial"
+          detail="In flight, uncertain or partial"
           icon="alert"
         />
       </div>
       <div className="overview-middle">
-        <Panel
-          title="Processing signals"
-          description="Reported from durable PostgreSQL state"
-        >
+        <Panel title="Processing">
           <div className="signal-row">
             <div>
               <span className="signal-icon">
@@ -95,8 +89,8 @@ export function SystemStatus() {
                 <strong>Database</strong>
                 <p>
                   {data.database === "synthetic"
-                    ? "Synthetic fixture; no database was contacted"
-                    : "Read succeeded for this snapshot"}
+                    ? "Sample data. No database query."
+                    : "Read succeeded"}
                 </p>
               </div>
             </div>
@@ -111,7 +105,7 @@ export function SystemStatus() {
               </span>
               <div>
                 <strong>Oldest pending review</strong>
-                <p>Time since creation; not a broker latency measurement</p>
+                <p>Age of the oldest queued review</p>
               </div>
             </div>
             <strong className="mono">
@@ -127,17 +121,14 @@ export function SystemStatus() {
               </span>
               <div>
                 <strong>Expired execution leases</strong>
-                <p>Running reviews with missing or expired ownership</p>
+                <p>Running reviews whose worker lease expired</p>
               </div>
             </div>
             <Badge value={data.expired_leases ? "attention" : "none"} />{" "}
             <span className="mono">{data.expired_leases}</span>
           </div>
         </Panel>
-        <Panel
-          title="Telemetry availability"
-          description="Unavailable is different from healthy"
-        >
+        <Panel title="Telemetry">
           <div className="telemetry">
             <div>
               <Icon name="status" />
@@ -145,8 +136,8 @@ export function SystemStatus() {
               <span>Not instrumented</span>
             </div>
             <p>
-              An active lease is evidence of ownership, not proof that a worker
-              is currently alive.
+              Worker liveness isn’t reported. An active lease doesn’t prove a
+              worker is running.
             </p>
             <div>
               <Icon name="branch" />
@@ -154,18 +145,15 @@ export function SystemStatus() {
               <span>Not measured</span>
             </div>
             <p>
-              This page reads scoped outbox state. It does not probe the broker
-              or disclose global queues.
+              This page doesn’t check the broker or show queues outside your
+              repositories.
             </p>
           </div>
         </Panel>
       </div>
       <div className="scope-note">
         <Icon name="lock" size={15} />
-        <span>
-          These metrics cover your accessible repositories. Infrastructure-wide
-          health, alerts, and process controls are outside this dashboard.
-        </span>
+        <span>Covers only repositories you can access.</span>
       </div>
     </>
   );

@@ -25,7 +25,6 @@ export function Repositories() {
     <>
       <Heading
         title="Repositories"
-        description="Your installed repositories. Only the code you’re authorized to access."
         action={
           <Link href="/settings" className="button">
             <Icon name="github" />
@@ -55,10 +54,6 @@ export function Repositories() {
             Search
           </button>
         </form>
-        <span className="filter-hint">
-          <span className="small-live-dot" />
-          Repository access enforced
-        </span>
       </div>
       {result.error ? (
         <ErrorState error={result.error} retry={() => void result.mutate()} />
@@ -124,7 +119,7 @@ export function Repositories() {
               description={
                 filters.search.has("search")
                   ? "Try another repository name or clear your search."
-                  : "Ask an administrator to install the App on a repository you can access, then sign in again."
+                  : "Ask an organization owner to install the Shrike GitHub App on a repository you can access, then sign in again."
               }
               action={
                 filters.search.has("search") ? (
@@ -147,8 +142,8 @@ export function Repositories() {
       <div className="scope-note">
         <Icon name="lock" size={15} />
         <span>
-          GitHub user access and App installation selection must both permit a
-          repository. Installation alone never grants access.
+          A repository is listed only when both your GitHub account and the
+          Shrike App installation can access it.
         </span>
       </div>
     </>

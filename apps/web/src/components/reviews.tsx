@@ -9,7 +9,6 @@ import {
   Heading,
   Loading,
   Pagination,
-  Panel,
   ReviewsTable,
   Select,
   useFilters,
@@ -29,7 +28,6 @@ export function Reviews() {
     <>
       <Heading
         title="Reviews"
-        description="One row per analyzed commit, from queued analysis to posted findings."
         action={
           <button
             className="button"
@@ -103,14 +101,14 @@ export function Reviews() {
         <div className="inline-alert" role="alert">
           Repository filters couldn’t load.
           <button className="text-link" onClick={() => void repos.mutate()}>
-            Retry filters
+            Retry
           </button>
         </div>
       )}
       {repos.data?.next_cursor && (
         <p className="muted text-small">
-          The selector shows the first 100 accessible repositories. Open a
-          repository from the Repositories page to filter any other repository.
+          Only the first 100 repositories are listed. Use the Repositories page
+          to filter by another repository.
         </p>
       )}
       {result.error ? (
@@ -118,10 +116,7 @@ export function Reviews() {
       ) : !result.data ? (
         <Loading label="Loading reviews" />
       ) : (
-        <Panel
-          title="All reviews"
-          description="Analysis and publication are tracked independently"
-        >
+        <div className="panel">
           {result.data.items.length ? (
             <ReviewsTable reviews={result.data.items} />
           ) : (
@@ -148,7 +143,7 @@ export function Reviews() {
             next={result.data.next_cursor}
             count={result.data.items.length}
           />
-        </Panel>
+        </div>
       )}
     </>
   );

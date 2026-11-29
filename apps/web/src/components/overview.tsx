@@ -108,8 +108,7 @@ export function Overview() {
   return (
     <>
       <Heading
-        title="Every pull request, read twice."
-        description="Static analysis and an optional language model check each change. Only findings tied to a changed line are posted."
+        title="Overview"
         action={
           <div
             className="segmented"
@@ -133,13 +132,13 @@ export function Overview() {
         <Stat
           label="Review runs"
           value={String(data.reviews)}
-          detail={`${data.repositories} accessible repositories`}
+          detail={`${data.repositories} repositories`}
           icon="review"
         />
         <Stat
           label="Findings"
           value={String(data.findings)}
-          detail="Across reviews in this window"
+          detail={`Last ${window} days`}
           icon="shield"
         />
         <Stat
@@ -152,7 +151,7 @@ export function Overview() {
           detail={
             data.failure_rate === null
               ? "No completed or failed reviews"
-              : `${data.failure_rate.toFixed(1)}% failure rate`
+              : `${data.failure_rate.toFixed(1)}% failed`
           }
           icon="check"
           tone="text-green"
@@ -164,14 +163,13 @@ export function Overview() {
               ? "—"
               : `${data.average_processing_seconds.toFixed(1)}s`
           }
-          detail="Completed reviews only"
+          detail="Completed reviews"
           icon="clock"
         />
       </div>
       <div className="overview-middle">
         <Panel
-          title="Reviews per day"
-          description="Created per day, in UTC"
+          title="Reviews per day (UTC)"
           action={
             <span className="chart-legend">
               <span />
@@ -212,10 +210,9 @@ export function Overview() {
       </div>
       <Panel
         title="Recent reviews"
-        description="Latest activity across your accessible repositories"
         action={
           <Link href="/reviews" className="button">
-            View all reviews
+            View all
             <Icon name="arrow" size={15} />
           </Link>
         }
@@ -224,16 +221,16 @@ export function Overview() {
           <ReviewsTable reviews={recent.data.items} />
         ) : (
           <Empty
-            title="Your first review starts here"
-            description="Install the GitHub App on a selected repository and open a pull request to begin."
+            title="No reviews yet"
+            description="Install the Shrike GitHub App on a repository, then open a pull request."
           />
         )}
       </Panel>
       <div className="scope-note">
         <Icon name="shield" size={15} />
         <span>
-          Metrics respect your repository access. Rates include completed and
-          failed reviews; pending, running, and canceled reviews are excluded.
+          Includes only repositories you can access. Success rate counts
+          completed and failed reviews.
         </span>
       </div>
     </>

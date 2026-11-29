@@ -7,9 +7,9 @@ import { Loading } from "@/components/ui";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Shrike · Review intelligence", template: "%s · Shrike" },
+  title: { default: "Shrike", template: "%s · Shrike" },
   description:
-    "A considered workspace for AI-assisted code reviews, findings, and repository activity.",
+    "Pull request reviews, findings and repository activity for Shrike.",
   robots: { index: false, follow: false },
 };
 export const viewport: Viewport = {

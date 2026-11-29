@@ -70,7 +70,7 @@ test("filters, pagination, keyboard access and responsive navigation", async ({
     await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("link", { name: "Overview", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Every pull request, read twice." }),
+    page.getByRole("heading", { name: "Overview", exact: true }),
   ).toBeVisible();
   await expect(page.getByText("Read-only demo", { exact: true })).toBeVisible();
   expect(

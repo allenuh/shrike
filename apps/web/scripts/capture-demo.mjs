@@ -81,7 +81,7 @@ try {
     if (!mobile) {
       await page.goto(origin);
       await page
-        .getByRole("heading", { name: "Every pull request, read twice." })
+        .getByRole("heading", { name: "Overview", exact: true })
         .waitFor();
       await page
         .getByRole("link", { name: "Pull request #248", exact: true })

@@ -65,21 +65,19 @@ export function FindingCard({
           </pre>
         </div>
       ) : (
-        <div className="snippet-unavailable">
-          No source excerpt was retained for this finding.
-        </div>
+        <div className="snippet-unavailable">No source excerpt stored.</div>
       )}
       {finding.suggestion && (
         <div className="suggestion">
           <span>
             <Icon name="arrow" size={14} />
-            Suggested action
+            Suggested fix
           </span>
           <p>{finding.suggestion}</p>
         </div>
       )}
       <div className="finding-card-footer">
-        <span className="muted">Advisory finding · verify in context</span>
+        <span />
         <GitHubLink href={finding.github_url} demonstration={demonstration}>
           View source
         </GitHubLink>
@@ -117,7 +115,7 @@ export function ReviewDetail({ id }: { id: string }) {
       <Heading
         eyebrow={`${review.repository_owner} / ${review.repository_name}`}
         title={`Pull request #${review.pr_number}`}
-        description={`Reviewed commit ${review.head_sha.slice(0, 7)} · ${shortDate(review.created_at)} UTC`}
+        description={`${review.head_sha.slice(0, 7)} · ${shortDate(review.created_at)} UTC`}
         action={
           <GitHubLink
             demonstration={demonstration}
@@ -163,8 +161,7 @@ export function ReviewDetail({ id }: { id: string }) {
             </strong>
             <p>
               {data.coverage?.skipped_files || 0} files skipped. Findings cover
-              the analyzed scope and do not guarantee the rest of the change is
-              safe.
+              only the analyzed files.
             </p>
           </div>
         </div>
@@ -172,16 +169,16 @@ export function ReviewDetail({ id }: { id: string }) {
       {demonstration ? (
         <div className="demo-analysis-note">
           <Icon name="shield" size={15} />
-          Illustrative seeded review. Findings and timings are invented, not
-          engine output. Semgrep is not implemented. No real GitHub review
+          Illustrative seeded review: findings and timings are sample data, not
+          engine output. Semgrep is not implemented, and no GitHub review
           exists.
         </div>
       ) : (
         data.attempts.some((a) => a.provider === "mock") && (
           <div className="demo-analysis-note">
             <Icon name="shield" size={15} />
-            Deterministic mock-assisted analysis. This is a pipeline result, not
-            a real model quality assessment.
+            Analyzed with the deterministic mock provider. Results don’t reflect
+            model quality.
           </div>
         )
       )}
@@ -245,10 +242,10 @@ export function ReviewDetail({ id }: { id: string }) {
               }
               description={
                 review.state === "failed"
-                  ? "This review failed. An absent finding is not a clean result; check the execution details."
+                  ? "This review failed, so no findings doesn’t mean the change is clean. See Attempts."
                   : review.state !== "completed"
-                    ? "Findings become available after analysis completes."
-                    : "No stored findings match your filters. This is not a guarantee of correctness."
+                    ? "Findings appear when analysis finishes."
+                    : "No findings match these filters."
               }
             />
           )}
@@ -258,7 +255,7 @@ export function ReviewDetail({ id }: { id: string }) {
           />
         </div>
         <aside className="detail-aside">
-          <Panel title="Execution trail">
+          <Panel title="Attempts">
             <div className="attempts">
               {data.attempts.length ? (
                 data.attempts.map((attempt) => (
@@ -280,16 +277,13 @@ export function ReviewDetail({ id }: { id: string }) {
                   </div>
                 ))
               ) : (
-                <p className="muted">No execution attempt yet.</p>
+                <p className="muted">No attempts yet.</p>
               )}
             </div>
           </Panel>
-          <Panel title="GitHub publication">
+          <Panel title="Publication">
             <div className="publication-details">
-              <p>
-                Publication is independent from analysis and requires explicit
-                operator opt-in.
-              </p>
+              <p>Posting to GitHub is enabled separately from analysis.</p>
               {data.publication?.review_id && (
                 <GitHubLink
                   demonstration={demonstration}
@@ -302,7 +296,7 @@ export function ReviewDetail({ id }: { id: string }) {
                 <code className="safe-reason">{data.publication.reason}</code>
               )}
               <span className="meta-label">
-                No automatic approval or code changes.
+                Comments only. Shrike never approves or edits code.
               </span>
             </div>
           </Panel>

@@ -142,9 +142,6 @@ export function Shell({ children }: { children: ReactNode }) {
             </span>
             {login}
           </span>
-          <p>
-            Advisory only. Shrike never approves a pull request or changes code.
-          </p>
         </div>
       </aside>
       {open && (
@@ -169,12 +166,8 @@ export function Shell({ children }: { children: ReactNode }) {
           )}
         </main>
         <footer className="workspace-footer">
-          <span>Advisory reviews. Your team makes the call.</span>
-          <span>
-            {demo
-              ? "Synthetic demo data · no repository changes"
-              : "Repository access verified server-side"}
-          </span>
+          <span>Shrike</span>
+          <span>{demo ? "Demo data. No repository is changed." : ""}</span>
         </footer>
       </div>
     </div>
