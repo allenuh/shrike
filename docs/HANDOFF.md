@@ -24,13 +24,13 @@ Compare `test_celery_pipeline.py` and `test_dashboard_auth.py` with those bounda
 
 ## Outstanding work and risks
 
-0. **Run the real model once.** [ADR 0009](adr/0009-queued-hosted-review.md) added an
+0. **Measure the real model.** [ADR 0009](adr/0009-queued-hosted-review.md) added an
    opt-in hosted model in the queue, automatic comment publication, real-model evaluation
-   and ledger status/reconcile commands. The live GitHub path (webhook, queue, automatic
-   publication) ran once on 2026-11-29 with the mock AI; see "Live verification" in
-   [ROADMAP.md](ROADMAP.md). The hosted model is still verified with mocked transports
-   only. Until a live run with `AI_PROVIDER=openai` succeeds, don't describe Shrike as
-   having used a real model. The
+   and ledger status/reconcile commands. On 2026-11-29 the live GitHub path ran with the
+   mock and then with `gpt-6-luna` on one synthetic PR (see "Live verification" in
+   [ROADMAP.md](ROADMAP.md)). That is a smoke test. No real-model precision/recall has
+   been measured until the labeled corpus runs through `shrike.evaluation --live`.
+   The model's duplicate of a Ruff finding on the same line is not yet merged. The
    per-session live evaluation ceiling is still 5 requests. Covering the 32-case corpus
    needs an explicit decision to raise it.
 1. Separate admission waiting from execution attempts; extend independently labeled

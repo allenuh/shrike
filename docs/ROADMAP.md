@@ -23,7 +23,7 @@ Use `not started`, `in progress`, `blocked`, or `verified`. A phase is `verified
 | 8B | Live model evaluation and operational accounting hardening | Separate follow-up; guarded adapter/ledger brought forward into Phase 4 |
 | 9 | Optional private AWS deployment and OpenTelemetry | In progress: configuration/local validation implemented; no provisioning, apply or deployed acceptance evidence |
 | Final | Portfolio readiness and project handoff | Verified to local scope, 2026-11-08: professional docs/demo/screenshots, audit fixes, 427 backend / 15 frontend / 8 browser tests, builds and repeatable measurements |
-| ADR 0009 | Opt-in hosted model in the queue, worker auto-publication, hosted evaluation | Implemented and verified with mocked transports, 2026-11-27: 449 backend tests, 89% coverage. Live GitHub webhook-to-comment run with mock AI succeeded 2026-11-29 (see "Live verification"). **Real-model operation unperformed** |
+| ADR 0009 | Opt-in hosted model in the queue, worker auto-publication, hosted evaluation | Implemented and verified with mocked transports, 2026-11-27: 449 backend tests, 89% coverage. Live GitHub runs succeeded 2026-11-29 with mock AI and with `gpt-6-luna` (see "Live verification"). **Live evaluation and dashboard OAuth unperformed** |
 
 Phase 2 supplies backend prerequisites; Phase 3 adds the inbox; Phase 4 adds standalone analysis; Phase 5 connects asynchronous processing. The user-requested Phase 6 publication supersedes 5B under [ADR 0005](adr/0005-github-publication.md); dashboard work initially became 6B. [ADR 0006](adr/0006-saas-dashboard.md) moves the user-requested dashboard into Phase 7 and defers hardening to 7B. Remaining local foundations, optional Semgrep/deployed-runner validation and hardening remain separately requested work. The user-requested Phase 8 evaluation is rebaselined under ADR 0007; hosted operations (8B) and cloud (9) remain separate follow-ups. Cloud does not require a paid model. Historical phase records retain their original validation snapshots.
 
@@ -597,3 +597,47 @@ repository [`allenuh/shrike-throwaway`](https://github.com/allenuh/shrike-throwa
 Not covered by this run: a hosted model request, the ledger/`budget-status` comparison
 with provider usage, the second-commit (stale revision) check, dashboard OAuth login and
 live evaluation.
+
+### 2026-11-29: real GitHub pull request, hosted model `gpt-6-luna`
+
+The same setup with `AI_PROVIDER=openai`, `AI_QUEUED_HOSTED_ENABLED=true`, concurrency 1 and
+a price profile verified that day against the official pricing page ($0.10/$0.50 per 1M
+input/output tokens, Standard tier, `byte_token_bound_approved` set by the operator). The
+OpenAI project has a $5/month hard limit. The ledger was initialized with $0.00 prior spend.
+Each run was triggered by an empty commit pushed to PR #1.
+
+1. **Head `41e71de`, prompt `review-v1`.** Completed in 11.0 s: `provider=openai`,
+   `model=gpt-6-luna`, 1,056 input and 243 output tokens. The ledger reserved $0.001899 and
+   settled at $0.000228. The review was published, and the earlier revision's review was
+   not reposted. But the model's 2 proposed findings were both rejected by evidence
+   validation, so only Ruff's B006/F821 were posted. Two causes: the report stored only a
+   rejection count, and the prompt never stated the only accepted security rule name
+   (`unsafe-eval-input`). The posted summary also said "0 filtered". Fixed in
+   `fix(ai): record why model findings are rejected and state evidence rules`: content-free
+   `rejection_reasons` codes, prompt `review-v2`, and a summary sentence for discarded
+   findings. Verified with
+   `scripts/verify.py --output-dir .cache/rejection-reasons/verify-1`: lint, format, types
+   and 453 backend tests pass (3 benchmark skips, 89% coverage), and the labeled
+   evaluation is unchanged at 0.875.
+2. **Head `705de96`, prompt `review-v2`, worker restarted on the fix.** `completed`, 1,125
+   input and 287 output tokens. Reserved $0.001933, settled at **$0.000256**. 0 rejected
+   findings. Published as one `COMMENTED` review with 5 inline comments:
+
+   | Planted defect | Found by |
+   | --- | --- |
+   | `report.py:4` mutable default | Ruff `B006` |
+   | `report.py:19` undefined `lines_out` | Ruff `F821` and the model (`undefined-name`) |
+   | `report.py:14` average divides by `len(items) - 1` | Model only (it also noted the single-item division by zero) |
+   | `cli.py:7` `eval(input(...))` | Model only (`unsafe-eval-input`, high) |
+   | `format.py` (no defect) | Nothing flagged |
+
+Ledger after both runs: 2 settled entries, $0.000484 cumulative, nothing uncertain. The
+operator has not yet compared this with the OpenAI usage page.
+
+Known issue found by this run: the model's `undefined-name` and Ruff's `F821` on the same
+line are not merged because their rule names differ, so line 19 receives two comments.
+
+This is one synthetic PR whose defects were planted by the same author who wrote the
+answer key. It shows that the hosted pipeline works end to end. It is not a precision or
+recall measurement. Still unperformed: dashboard OAuth login and the live labeled
+evaluation (`shrike.evaluation --live`).

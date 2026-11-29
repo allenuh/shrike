@@ -8,12 +8,12 @@ isolated Ruff checks with a validated LLM interface, stores review history, and
 offers a repository-scoped dashboard and an independently opted-in GitHub publisher.
 
 **Status:** locally tested portfolio project. On 2026-11-29 it reviewed a real pull
-request end to end on GitHub (signed webhook, queue, isolated Ruff, deterministic mock
-AI, automatic advisory comment); see "Live verification" in the
-[roadmap](docs/ROADMAP.md). It has **not yet run with a real model**. Automatic analysis
-uses a deterministic mock by default. The guarded hosted OpenAI path for the queue
-([ADR 0009](docs/adr/0009-queued-hosted-review.md)) is verified only with mocked
-transports. The [live setup runbook](docs/runbooks/live-setup.md) lists the remaining
+request end to end on GitHub, first with the deterministic mock and then with a hosted
+OpenAI model (`gpt-6-luna`) through the guarded, ledger-accounted queue path
+([ADR 0009](docs/adr/0009-queued-hosted-review.md)). On one synthetic PR it posted all
+four planted defects with no false positive, for $0.000256. That is a single smoke
+test, not an accuracy measurement; see "Live verification" in the
+[roadmap](docs/ROADMAP.md). Automatic analysis uses the mock by default. The [live setup runbook](docs/runbooks/live-setup.md) lists the remaining
 operator steps. AWS infrastructure is configured and locally validated, **not deployed**.
 Semgrep and automatic content retention are unimplemented; production availability is unverified.
 
