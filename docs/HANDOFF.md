@@ -17,18 +17,20 @@ Compare `test_celery_pipeline.py` and `test_dashboard_auth.py` with those bounda
   stale-head and uncertain-write handling; GitHub network calls are mocked.
 - Responsive Next.js dashboard with filtering/pagination, finding evidence,
   read-only demo, server-owned OAuth/session contracts and backend repository
-  authorization; live GitHub account setup is unperformed.
+  authorization; live dashboard OAuth login is unperformed.
 - Repeatable quality/load/security/build checks, labeled fixtures and honest
   limitations. Optional Terraform/OIDC/container/telemetry configuration is locally
   validated, not deployed. [The audit](PORTFOLIO_AUDIT.md) records exact final checks.
 
 ## Outstanding work and risks
 
-0. **Run it live once.** [ADR 0009](adr/0009-queued-hosted-review.md) added an opt-in
-   hosted model in the queue, automatic comment publication, real-model evaluation and
-   ledger status/reconcile commands. All of it is verified with mocked transports only.
-   Follow the [live setup runbook](runbooks/live-setup.md). Until that succeeds, don't
-   describe Shrike as having reviewed a real pull request or used a real model. The
+0. **Run the real model once.** [ADR 0009](adr/0009-queued-hosted-review.md) added an
+   opt-in hosted model in the queue, automatic comment publication, real-model evaluation
+   and ledger status/reconcile commands. The live GitHub path (webhook, queue, automatic
+   publication) ran once on 2026-11-29 with the mock AI; see "Live verification" in
+   [ROADMAP.md](ROADMAP.md). The hosted model is still verified with mocked transports
+   only. Until a live run with `AI_PROVIDER=openai` succeeds, don't describe Shrike as
+   having used a real model. The
    per-session live evaluation ceiling is still 5 requests. Covering the 32-case corpus
    needs an explicit decision to raise it.
 1. Separate admission waiting from execution attempts; extend independently labeled

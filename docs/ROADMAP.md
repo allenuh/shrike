@@ -23,7 +23,7 @@ Use `not started`, `in progress`, `blocked`, or `verified`. A phase is `verified
 | 8B | Live model evaluation and operational accounting hardening | Separate follow-up; guarded adapter/ledger brought forward into Phase 4 |
 | 9 | Optional private AWS deployment and OpenTelemetry | In progress: configuration/local validation implemented; no provisioning, apply or deployed acceptance evidence |
 | Final | Portfolio readiness and project handoff | Verified to local scope, 2026-11-08: professional docs/demo/screenshots, audit fixes, 427 backend / 15 frontend / 8 browser tests, builds and repeatable measurements |
-| ADR 0009 | Opt-in hosted model in the queue, worker auto-publication, hosted evaluation | Implemented and verified with mocked transports only, 2026-11-27: 449 backend tests, 89% coverage. **Live GitHub/model operation unperformed**; see the live setup runbook |
+| ADR 0009 | Opt-in hosted model in the queue, worker auto-publication, hosted evaluation | Implemented and verified with mocked transports, 2026-11-27: 449 backend tests, 89% coverage. Live GitHub webhook-to-comment run with mock AI succeeded 2026-11-29 (see "Live verification"). **Real-model operation unperformed** |
 
 Phase 2 supplies backend prerequisites; Phase 3 adds the inbox; Phase 4 adds standalone analysis; Phase 5 connects asynchronous processing. The user-requested Phase 6 publication supersedes 5B under [ADR 0005](adr/0005-github-publication.md); dashboard work initially became 6B. [ADR 0006](adr/0006-saas-dashboard.md) moves the user-requested dashboard into Phase 7 and defers hardening to 7B. Remaining local foundations, optional Semgrep/deployed-runner validation and hardening remain separately requested work. The user-requested Phase 8 evaluation is rebaselined under ADR 0007; hosted operations (8B) and cloud (9) remain separate follow-ups. Cloud does not require a paid model. Historical phase records retain their original validation snapshots.
 
@@ -541,7 +541,8 @@ Executed checks (Windows x64, Python 3.12.6, Docker 29.9.2):
   `tests/unit/test_hosted_evaluation.py` covers location scoring, stop on refusal, no
   repeats and CLI refusal. The existing settlement test now expects 429 to settle at zero.
 
-Unperformed: GitHub App installation/webhook/publication against a real repository,
+Unperformed when this section was written: GitHub App installation/webhook/publication
+against a real repository (since performed with mock AI; see "Live verification"),
 dashboard OAuth login, and any real model request or live evaluation. These
 remain operator steps in the [live setup runbook](runbooks/live-setup.md). Don't record
 them as verified until they actually succeed.
@@ -563,3 +564,36 @@ by `push` at commit `4e34d35`. The single `verify` job on `ubuntu-24.04` ran fro
 This is evidence that the deterministic, mock-only checks pass on a clean hosted runner.
 It isn't evidence of live GitHub, OAuth, model or AWS operation. Earlier phase entries
 that say hosted CI was unperformed were accurate on their dates and are kept as written.
+
+## Live verification
+
+### 2026-11-29: real GitHub pull request, mock AI
+
+The first end-to-end run against real GitHub, following the
+[live setup runbook](runbooks/live-setup.md) with `AI_PROVIDER=mock`. It was performed
+by the operator on Windows x64 with every process native (`APP_ENV=development`, worker
+`--development-threads`). PostgreSQL 17 and Redis 8.2.3 ran from Compose, migrated to
+`0007_dashboard`, and a `cloudflared` quick tunnel forwarded to the API on
+`127.0.0.1:8001`. A test GitHub App was installed only on the public synthetic
+repository [`allenuh/shrike-throwaway`](https://github.com/allenuh/shrike-throwaway).
+
+- [PR #1](https://github.com/allenuh/shrike-throwaway/pull/1) (head `6c04141`, 3 files,
+  37 added lines) plants four defects. The answer key is in that repository's README.
+- The first delivery failed with GitHub's "failed to connect to host" because the App's
+  webhook URL was wrong. After the URL was corrected, the redelivery was accepted, and
+  the `pull_request`/`opened` delivery reached `completed` in about 2 s.
+- Review job `9fd71561-…` completed on attempt 1, 6.3 s after creation. Execution:
+  `provider=mock`, `model=mock-v1`, `analyzer=ruff-0.17.4-policy-v1`, 6,061 ms, and no
+  provider usage (0 spend-ledger entries).
+- Findings, compared with the answer key: Ruff `B006` at `pantry/report.py:4` and `F821`
+  at `pantry/report.py:19`. Both are correct. There was no finding in the defect-free
+  `pantry/format.py`. The two model-only defects (an off-by-one average and
+  `eval(input())`) were not detected, as expected, because the mock only recognizes a
+  literal `/ 0`.
+- Publication: `published` on attempt 1. GitHub shows a `COMMENTED` review from the
+  App's bot account at 00:32:07Z with a coverage summary and two inline comments on
+  those lines. GitHub data was read back through the public REST API.
+
+Not covered by this run: a hosted model request, the ledger/`budget-status` comparison
+with provider usage, the second-commit (stale revision) check, dashboard OAuth login and
+live evaluation.

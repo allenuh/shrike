@@ -1,8 +1,10 @@
 # Live setup: from a real pull request to a real Shrike review
 
 This is the operator checklist for running Shrike end to end against real GitHub and a
-real model ([ADR 0009](../adr/0009-queued-hosted-review.md)). **None of these steps has
-been performed.** Everything here creates accounts, uses secrets, exposes a local port
+real model ([ADR 0009](../adr/0009-queued-hosted-review.md)). Sections 0, 1, 3 and smoke
+test steps 1–2 were performed once on 2026-11-29 **with the mock AI**; see "Live
+verification" in [ROADMAP.md](../ROADMAP.md). The OpenAI steps, the second-commit and
+dashboard checks, and live evaluation have not been performed. Everything here creates accounts, uses secrets, exposes a local port
 or spends money. Only the operator should do it. Use a throwaway test repository with
 invented code. The detailed runbooks linked below remain the source of truth for each
 step.
