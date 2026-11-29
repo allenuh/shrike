@@ -156,16 +156,17 @@ The three most important weaknesses exposed are:
 
 ## Separately authorized real-model evaluation
 
-This Phase 8 workflow is always mock-only and accepts no live flag or external
-endpoint. No real evaluation was run. The older operator CLI's explicitly guarded
-live path is documented in [analysis-local.md](runbooks/analysis-local.md) and
-[AI_COST_CONTROLS.md](AI_COST_CONTROLS.md). Its original curated hit counters are
-not interchangeable with this evaluator's exact-line precision/recall.
+Phase 8 made this workflow mock-only. [ADR 0009](adr/0009-queued-hosted-review.md)
+added an explicit `--live` mode, described in the
+[live setup runbook](runbooks/live-setup.md) section 5. The older operator CLI's
+guarded live path is documented in [analysis-local.md](runbooks/analysis-local.md)
+and [AI_COST_CONTROLS.md](AI_COST_CONTROLS.md). Its curated hit counters are not
+interchangeable with this evaluator's exact-line precision/recall.
 
-A separate requested live task must reconcile prior spend, verify current
-official pricing/model/token-bound support, egress consent and an allowlisted
-model, enable live/evaluation settings, supply a persistent session UUID and a
-positive request cap (default zero, maximum five). It uses the cumulative
+A live run must reconcile prior spend, verify current official pricing/model/token-bound
+support, egress consent and an allowlisted model, enable live/evaluation settings,
+supply a new session UUID and a positive request cap (default zero, maximum 32, the
+corpus size, raised from 5 by explicit user decision on 2026-11-29). It uses the cumulative
 PostgreSQL ledger, $7.50 warning/$9 hard stop within the approximate $10 total
 development budget, per-review bounds, one global live slot and no paid retries.
 
@@ -178,3 +179,41 @@ cache hits make no request. This is a maximum admission rate, not a promise of
 live throughput. Never reset clocks, budgets or session counters to unblock work.
 Provider/model/private-account compatibility, real precision/recall, actual billed
 usage, external-account balance and invoice ceilings remain unmeasured.
+
+### Recorded hosted result (2026-11-29, `gpt-6-luna`, prompt `review-v2`)
+
+One run of each mode over the same 32 cases (dataset SHA-256 `aa59e24d…`), with
+pricing verified the same day. The evaluator stops a hosted run on any refusal. The
+first pair of runs stopped after 29 cases because a deletion-only case was wrongly
+treated as a refusal. That was fixed in `fix(ai): keep hosted evaluation running past
+cases with no model context`. The ledger's replay protection then refused to resend
+the 29 already-paid cases, so the 3 unrun cases were evaluated in their own sessions
+and the per-case rows were merged. Per-case scores are independent, so the merged
+result equals a single 32-case run.
+
+| Mode | Location precision | Location recall | Clean cases flagged | Strict rule+line P / R | Cost |
+| --- | --- | --- | --- | --- | --- |
+| Model + Ruff (production path) | **1.00** | **1.00** (16/16) | **0/17** | 0.59 / 0.81 | $0.002060 |
+| Model alone (`--analyzer none`) | **1.00** (11/11) | **0.69** (11/16) | **0/17** | 0.09 / 0.06 | $0.002110 |
+| Deterministic mock + Ruff (baseline) | 0.875 | 0.875 | 2/17 | 0.875 / 0.875 | $0 |
+
+- **Location scoring is the meaningful view for the model.** The model names issues
+  freely (for example `mutable-default-argument` for Ruff's `B006`), so strict
+  rule+line scoring counts a correct line as one FP plus one FN. In the combined mode,
+  the model's same-line duplicates of Ruff findings are also not merged yet. That is a
+  known issue, and it lowers strict precision without changing any location result.
+- **Model-only misses** (5 of 16 labels): an undefined name, two repeated dictionary
+  keys, an always-true tuple `assert`, and one of the two defects in
+  `bug-multiple-findings`. Ruff covers each of them, which is why the combination
+  reaches 16/16.
+- **Clean-case behavior:** no finding on any of the 17 clean changes, including the
+  unreachable-division, dead-branch, string-division and comment-division cases where
+  the deterministic mock fires.
+- **Accounting:** 64 paid calls in total, 2 PR reviews plus 62 evaluation calls (the
+  deletion-only case is never sent), all settled with none uncertain. The cumulative
+  ledger total is $0.004654, matching the runs' reported usage cost.
+
+Limits: one run per mode, one model, 32 small synthetic cases labeled by the project
+itself. This is evidence that the hosted path works and finds planted defects without
+false positives on this corpus, not a general accuracy claim. Results are stored
+locally under `.cache/live-eval/` (`*-merged-32.json`) and are not committed.

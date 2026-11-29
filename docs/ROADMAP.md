@@ -641,3 +641,15 @@ This is one synthetic PR whose defects were planted by the same author who wrote
 answer key. It shows that the hosted pipeline works end to end. It is not a precision or
 recall measurement. Still unperformed: dashboard OAuth login and the live labeled
 evaluation (`shrike.evaluation --live`).
+
+### 2026-11-29: live labeled evaluation, `gpt-6-luna`
+
+`shrike.evaluation --live` over the 32-case corpus with the per-session ceiling raised to
+32 (`feat(ai): raise the live evaluation session ceiling to the corpus size`, approved by
+the user, with all checks passing). The method, the merged 29+3 result and its limits
+are in [EVALUATION.md](EVALUATION.md), "Recorded hosted result". In summary:
+model+Ruff found 16/16 defect locations with 0/17 clean cases flagged, and the model
+alone found 11/16 with no false positive. The total cost was $0.004170 for the
+evaluation and $0.004654 cumulative in the ledger, with none uncertain. The two
+re-runs that were refused by replay protection (`paid_call_already_dispatched`) spent
+nothing and are kept as refused attempts in `.cache/live-eval/`.
