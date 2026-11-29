@@ -21,10 +21,21 @@
 
 $UseHostedModel = $false
 
+# Dashboard sign-in with GitHub (prompts for the App client secret and a Fernet key; see
+# docs/runbooks/dashboard-local.md). Start the web server from a separate terminal.
+$EnableDashboard = $false
+
 function New-ShrikeSecret {
     $bytes = New-Object byte[] 32
     [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
     [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+}
+
+function New-ShrikeFernetKey {
+    # 32 random bytes, URL-safe base64 with padding: the format the cryptography Fernet class expects.
+    $bytes = New-Object byte[] 32
+    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    [Convert]::ToBase64String($bytes).Replace('+', '-').Replace('/', '_')
 }
 
 $ShrikeSecretsSeen = @{}
@@ -77,6 +88,17 @@ try {
     $env:GITHUB_AUTO_PUBLISH_ENABLED = 'true'
     $env:GITHUB_PUBLISH_REPOSITORY_GRANTS = '<installation-id>:<repository-id>'
 
+    if ($EnableDashboard) {
+        $env:ENABLE_DEV_AUTH = 'false'
+        $env:GITHUB_USER_AUTH_ENABLED = 'true'
+        $env:DASHBOARD_ORIGIN = 'http://127.0.0.1:3000'
+        $env:GITHUB_OAUTH_CLIENT_SECRET = Read-ShrikeSecret 'GitHub App client secret'
+        $env:DASHBOARD_TOKEN_KEY = Read-ShrikeSecret 'Dashboard Fernet key (New-ShrikeFernetKey)'
+    } else {
+        foreach ($name in 'GITHUB_USER_AUTH_ENABLED', 'GITHUB_OAUTH_CLIENT_SECRET', 'DASHBOARD_TOKEN_KEY') {
+            Remove-Item "Env:$name" -ErrorAction SilentlyContinue
+        }
+    }
     if ($UseHostedModel) {
         $env:AI_PROVIDER = 'openai'
         $env:AI_QUEUED_HOSTED_ENABLED = 'true'
