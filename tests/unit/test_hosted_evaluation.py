@@ -132,6 +132,37 @@ def test_hosted_refusal_stops_instead_of_scoring_static_only() -> None:
     assert "PRIVATE_SOURCE_SENTINEL" not in json.dumps(result)
 
 
+def test_case_without_model_context_does_not_stop_hosted_run() -> None:
+    ledger = MemoryLedger()
+    calls: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return model_reply("zero-denominator")
+
+    deleted = Case(
+        id="deleted-only",
+        before="value = 10 / 0\nvalue = 1\n",
+        after="value = 1\n",
+        labels=(),
+        rationale="Deletion-only change; nothing new to send to the model.",
+    )
+    make, provider = engine_factory(handle, ledger)
+    try:
+        result = evaluate(
+            [cases()[0], deleted, *cases()[1:]],
+            NoStaticAnalyzer(),
+            engine_factory=make,
+            provider="openai",
+        )
+    finally:
+        provider.close()
+    assert result["stopped_reason"] is None
+    assert result["metrics"]["case_observations"] == 4
+    assert len(calls) == 3 and len(set(ledger.reserved)) == 3
+    assert [row["status"] for row in result["cases"]].count("static_only") == 1
+
+
 def test_hosted_evaluation_never_repeats() -> None:
     with pytest.raises(ValueError, match="never repeats"):
         evaluate(cases(), NoStaticAnalyzer(), 2, provider="openai")

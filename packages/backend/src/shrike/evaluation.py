@@ -228,6 +228,11 @@ def aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+# The engine correctly sends nothing to the model (for example a deletion-only change), so the
+# case is scored as-is and the hosted run continues. Every other static-only reason stops it.
+NO_MODEL_CALL_NEEDED = frozenset({"no_eligible_context"})
+
+
 def evaluate(
     cases: list[Case],
     analyzer: Analyzer,
@@ -260,7 +265,11 @@ def evaluate(
             rows.append({**score(case, report), "repeat": repeat + 1})
             if report.reported_usage_cost_usd is not None:
                 reported += int(Decimal(report.reported_usage_cost_usd) * 1000000)
-            if provider != "mock" and report.status == "static_only":
+            if (
+                provider != "mock"
+                and report.status == "static_only"
+                and report.reason not in NO_MODEL_CALL_NEEDED
+            ):
                 # Budget, ledger, pricing or provider refusal: stop instead of scoring Ruff alone.
                 stopped = report.reason or "hosted_unavailable"
                 break
