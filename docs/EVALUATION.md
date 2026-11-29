@@ -200,8 +200,9 @@ result equals a single 32-case run.
 - **Location scoring is the meaningful view for the model.** The model names issues
   freely (for example `mutable-default-argument` for Ruff's `B006`), so strict
   rule+line scoring counts a correct line as one FP plus one FN. In the combined mode,
-  the model's same-line duplicates of Ruff findings are also not merged yet. That is a
-  known issue, and it lowers strict precision without changing any location result.
+  the model's same-line duplicates of Ruff findings were also not merged. That was
+  fixed in `review-v3`, below. It lowered strict precision without changing any
+  location result.
 - **Model-only misses** (5 of 16 labels): an undefined name, two repeated dictionary
   keys, an always-true tuple `assert`, and one of the two defects in
   `bug-multiple-findings`. Ruff covers each of them, which is why the combination
@@ -217,3 +218,28 @@ Limits: one run per mode, one model, 32 small synthetic cases labeled by the pro
 itself. This is evidence that the hosted path works and finds planted defects without
 false positives on this corpus, not a general accuracy claim. Results are stored
 locally under `.cache/live-eval/` (`*-merged-32.json`) and are not committed.
+
+### Recorded hosted result with prompt `review-v3` (2026-11-29)
+
+`fix(ai): merge model findings that duplicate a static finding` gives the model the
+canonical rule identifiers shared with Ruff and the corpus, and folds a free-form model
+finding into a Ruff finding at the same line and category. One full run of each mode
+over all 32 cases, with no stop and no rejected findings:
+
+| Mode | Location P / R | Clean cases flagged | Strict rule+line P / R | Cost |
+| --- | --- | --- | --- | --- |
+| Model + Ruff (production path) | **1.00 / 1.00** (16/16) | **0/17** | **0.94 / 1.00** (16 TP, 1 FP, 0 FN) | $0.002654 |
+| Model alone (`--analyzer none`) | 1.00 / 1.00 (16/16) | 0/17 | 0.94 / 0.94 (15 TP, 1 FP, 1 FN) | $0.002674 |
+
+- The only strict miss in both modes is `bug-local`. The model reported a correct line
+  under a different canonical rule than the label, so it is kept as a separate
+  finding by design.
+- **Caveat on the model-alone gain** (11/16 to 16/16 locations): the `review-v3` prompt
+  lists the very rule families this corpus labels (undefined names, repeated keys,
+  tuple asserts and so on). That primes the model for exactly these defects, so the
+  model-alone `review-v3` number is not an independent measurement. The `review-v2`
+  result (11/16) is the less primed one. The production model-plus-Ruff path reached
+  16/16 locations under both prompts.
+- On PR #1 (head `b943950`, $0.000318) the review now posts one comment per defect: 4
+  comments, with B006 and F821 recorded as found by both Ruff and the model.
+- **Ledger:** 127 paid calls in total, all settled, none uncertain, cumulative $0.010300.

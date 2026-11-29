@@ -653,3 +653,13 @@ alone found 11/16 with no false positive. The total cost was $0.004170 for the
 evaluation and $0.004654 cumulative in the ledger, with none uncertain. The two
 re-runs that were refused by replay protection (`paid_call_already_dispatched`) spent
 nothing and are kept as refused attempts in `.cache/live-eval/`.
+
+### 2026-11-29: duplicate-finding fix verified live (prompt `review-v3`)
+
+After `fix(ai): merge model findings that duplicate a static finding` (461 backend
+tests, all checks passing) and a worker restart, PR #1 head `b943950` received one
+comment per planted defect (4 rather than 5), with B006/F821 corroborated by Ruff and
+the model. Full 32-case reruns: model+Ruff location 16/16, 0/17 clean flagged, strict
+P/R 0.94/1.00. The model-alone result is inflated because the prompt names the
+corpus's rule families (see [EVALUATION.md](EVALUATION.md)). Cumulative ledger: 127 calls,
+$0.010300, none uncertain.

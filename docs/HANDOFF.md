@@ -28,12 +28,12 @@ Compare `test_celery_pipeline.py` and `test_dashboard_auth.py` with those bounda
    added an opt-in hosted model in the queue, automatic comment publication, real-model
    evaluation and ledger status/reconcile commands. On 2026-11-29 the live GitHub path ran
    with the mock and with `gpt-6-luna`, and the 32-case corpus was measured once through
-   the hosted path (see "Live verification" in [ROADMAP.md](ROADMAP.md)). That is one
-   run of one model on a small corpus the project labeled itself. A representative
-   holdout corpus and repeated runs are still needed. The model's duplicate of a Ruff
-   finding on the same line is not yet merged, which also depresses strict rule-level
-   scores. The per-session live evaluation ceiling is 32 requests, raised from 5 by
-   explicit user decision on 2026-11-29.
+   the hosted path with prompts `review-v2` and `review-v3` (see "Live verification" in
+   [ROADMAP.md](ROADMAP.md)). That is one model on a small corpus the project labeled
+   itself, and `review-v3` names the same rule families the corpus tests. A
+   representative holdout corpus and repeated runs are still needed. The per-session
+   live evaluation ceiling is 32 requests, raised from 5 by explicit user decision on
+   2026-11-29.
 1. Separate admission waiting from execution attempts; extend independently labeled
    security/data-flow/reachability coverage and add a representative holdout corpus.
 2. Implement/review retention and backup restore without losing publication
@@ -57,11 +57,12 @@ visible in [ROADMAP.md](ROADMAP.md). The portfolio phase does not complete those
 
 These describe implemented capabilities and test evidence, not production adoption
 or invented business impact. Keep the local/mock qualifiers when reusing them. The
-hosted numbers come from one `gpt-6-luna` run on a 32-change synthetic corpus that the
-project labeled itself, scored by defect location (rule names are not compared). They
-show the pipeline works with a real model, not general model accuracy. The 87.5%
-figure is the deterministic mock baseline on the same corpus. Don't list AWS as
-deployed experience.
+hosted numbers come from `gpt-6-luna` runs on a 32-change synthetic corpus that the
+project labeled itself. They show the pipeline works with a real model, not general
+model accuracy. Quote the model-plus-Ruff result, which held under both prompts. The
+model-alone 16/16 under `review-v3` is inflated by a prompt that lists the corpus's
+rule families. The 87.5% figure is the deterministic mock baseline on the same
+corpus. Don't list AWS as deployed experience.
 
 - Built a Python/TypeScript pull request review platform with FastAPI, Next.js,
   PostgreSQL and Celery/Redis, using a transactional outbox and fenced leases to
@@ -71,7 +72,8 @@ deployed experience.
   stale-head checks, idempotency and uncertain-write reconciliation, verified
   through mocked integrations and desktop/mobile browser tests.
 - Built a reproducible 32-change labeled evaluation harness with a budget-guarded live
-  mode. In one hosted run, an OpenAI model plus isolated Ruff located all 16 planted
-  defects with no false positives on 17 clean changes (model alone: 11 of 16), for
-  under $0.01, against an 87.5% deterministic baseline. Documented the corpus's
-  synthetic, self-labeled limits and the remaining misses.
+  mode. With an OpenAI model plus isolated Ruff, Shrike located all 16 planted defects
+  with no false positives on 17 clean changes (strict rule+line precision 0.94,
+  recall 1.00), for about a cent in total, against an 87.5% deterministic baseline.
+  Fixed the silent-rejection and duplicate-finding issues the live runs exposed, and
+  documented the corpus's synthetic, self-labeled limits.

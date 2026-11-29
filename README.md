@@ -77,7 +77,7 @@ separate process entry points, one database and typed integration ports.
 | Local evidence            | Result and scope                                                                                                                           |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Quality corpus            | 32 synthetic changes, 16 labels: 14 TP / 2 FP / 2 FN; precision and recall **0.875**, zero wrong-line predictions                          |
-| Hosted model (live, once) | Same corpus, `gpt-6-luna` + Ruff: **16/16** defect lines found, **0/17** clean changes flagged; model alone 11/16, no false positive; $0.004 |
+| Hosted model (live)       | Same corpus, `gpt-6-luna` + Ruff: **16/16** defect lines found, **0/17** clean changes flagged, strict rule+line P/R **0.94/1.00**; see [EVALUATION.md](docs/EVALUATION.md) |
 | Queue capacity experiment | 10/10 tiny synthetic jobs completed at concurrency 2; recorded p95 **8.955 s** with real PostgreSQL/Redis/Celery/Ruff and mocked GitHub/AI |
 | HTTP experiment           | 120 loopback mixed requests, concurrency 8, zero protocol mismatches; accepted-webhook p95 **62 ms**                                       |
 | Latest verification       | Exact test/build counts, commands and current measurements in the [portfolio audit](docs/PORTFOLIO_AUDIT.md)                               |
