@@ -6,15 +6,15 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useApi } from "@/lib/api";
 import { sessionSchema } from "@/lib/contracts";
 import { useDensity } from "@/lib/preferences";
-import { Icon, ShrikeMark, type IconName } from "./icons";
+import { Icon, ShrikeMark } from "./icons";
 import { ErrorState, Loading } from "./ui";
 
-const navigation: { href: string; label: string; icon: IconName }[] = [
-  { href: "/", label: "Overview", icon: "overview" },
-  { href: "/repositories", label: "Repositories", icon: "repository" },
-  { href: "/reviews", label: "Reviews", icon: "review" },
-  { href: "/settings", label: "Settings", icon: "settings" },
-  { href: "/status", label: "System status", icon: "status" },
+const navigation: { href: string; label: string }[] = [
+  { href: "/", label: "Overview" },
+  { href: "/reviews", label: "Reviews" },
+  { href: "/repositories", label: "Repositories" },
+  { href: "/status", label: "Status" },
+  { href: "/settings", label: "Settings" },
 ];
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
@@ -40,11 +40,58 @@ export function Shell({ children }: { children: ReactNode }) {
   const selected = navigation.find((n) =>
     n.href === "/" ? path === "/" : path.startsWith(n.href),
   );
+  const demo = session.data?.mode === "demo";
+  const login = session.data?.login || "Your account";
+  const links = (onNavigate?: () => void) =>
+    navigation.map((item) => {
+      const active = item === selected;
+      return (
+        <Link
+          href={item.href}
+          key={item.href}
+          className={`nav-item ${active ? "nav-active" : ""}`}
+          aria-current={active ? "page" : undefined}
+          onClick={onNavigate}
+        >
+          {item.label}
+        </Link>
+      );
+    });
   return (
     <div className="workspace">
       <a className="skip-link" href="#main">
         Skip to content
       </a>
+      <header className="app-header" inert={open || undefined}>
+        <button
+          ref={menuButton}
+          className="icon-button mobile-menu"
+          aria-label={open ? "Close navigation" : "Open navigation"}
+          aria-expanded={open}
+          aria-controls="workspace-navigation"
+          onClick={() => setOpen(!open)}
+        >
+          <Icon name={open ? "close" : "menu"} />
+        </button>
+        <Link href="/" className="brand">
+          <ShrikeMark />
+          <span>shrike</span>
+        </Link>
+        <nav className="app-nav" aria-label="Primary">
+          {links()}
+        </nav>
+        <div className="header-right">
+          <span className="mode-label">
+            {demo ? "Read-only demo" : "Connected workspace"}
+          </span>
+          <span className="account-chip">
+            <span className="account-avatar">
+              {demo ? "DM" : login.slice(0, 2).toUpperCase()}
+            </span>
+            {login}
+          </span>
+        </div>
+      </header>
       <aside
         ref={sidebar}
         id="workspace-navigation"
@@ -74,104 +121,41 @@ export function Shell({ children }: { children: ReactNode }) {
           }
         }}
       >
-        <button
-          className="icon-button mobile-nav-close"
-          aria-label="Close navigation"
-          onClick={() => setOpen(false)}
-        >
-          <Icon name="close" />
-        </button>
-        <Link href="/" className="brand" onClick={() => setOpen(false)}>
-          <ShrikeMark />
-          <span>
-            shrike<span className="brand-period">.</span>
+        <div className="sidebar-top">
+          <span className="brand">
+            <ShrikeMark />
+            <span>shrike</span>
           </span>
-        </Link>
-        <div className="workspace-selector">
-          <span className="workspace-avatar">S</span>
-          <div>
-            <strong>Shrike workspace</strong>
-            <small>Code review intelligence</small>
-          </div>
+          <button
+            className="icon-button"
+            aria-label="Close navigation"
+            onClick={() => setOpen(false)}
+          >
+            <Icon name="close" />
+          </button>
         </div>
-        <div className="nav-section-label">WORKSPACE</div>
-        <nav>
-          {navigation.map((item) => {
-            const active = item === selected;
-            return (
-              <Link
-                href={item.href}
-                key={item.href}
-                className={`nav-item ${active ? "nav-active" : ""}`}
-                aria-current={active ? "page" : undefined}
-                onClick={() => setOpen(false)}
-              >
-                <Icon name={item.icon} size={18} />
-                <span>{item.label}</span>
-                {active && <span className="nav-active-mark" />}
-              </Link>
-            );
-          })}
-        </nav>
+        <nav aria-label="Workspace">{links(() => setOpen(false))}</nav>
         <div className="sidebar-bottom">
-          <div className="advisory-note">
-            <Icon name="shield" size={19} />
-            <strong>Insight, with you in control.</strong>
-            <p>Advisory reviews. Your team makes the final call.</p>
-          </div>
-          <div className="sidebar-user">
-            <span className="user-avatar">
-              {session.data?.mode === "demo" ? "DM" : "GH"}
+          <span className="account-chip">
+            <span className="account-avatar">
+              {demo ? "DM" : login.slice(0, 2).toUpperCase()}
             </span>
-            <div>
-              <strong>{session.data?.login || "Your account"}</strong>
-              <small>
-                {session.data?.mode === "demo"
-                  ? "Demo workspace"
-                  : "GitHub connected"}
-              </small>
-            </div>
-            <span className="small-live-dot" />
-          </div>
+            {login}
+          </span>
+          <p>
+            Advisory only. Shrike never approves a pull request or changes code.
+          </p>
         </div>
       </aside>
       {open && (
         <button
           className="sidebar-backdrop"
           aria-label="Close navigation"
+          tabIndex={-1}
           onClick={() => setOpen(false)}
         />
       )}
       <div className="workspace-main" inert={open || undefined}>
-        <header className="topbar">
-          <div className="breadcrumbs">
-            <button
-              ref={menuButton}
-              className="icon-button mobile-menu"
-              aria-label={open ? "Close navigation" : "Open navigation"}
-              aria-expanded={open}
-              aria-controls="workspace-navigation"
-              onClick={() => setOpen(!open)}
-            >
-              <Icon name={open ? "close" : "menu"} />
-            </button>
-            <span className="workspace-breadcrumb">Workspace</span>
-            <span className="breadcrumb-slash">/</span>
-            <strong>
-              {selected?.label || "Review detail"}
-              {path.startsWith("/reviews/") ? " / Detail" : ""}
-            </strong>
-          </div>
-          <div className="topbar-right">
-            <span className="mode-pill">
-              <span className="status-dot" />
-              {session.data?.mode === "demo"
-                ? "Read-only demo"
-                : "Connected workspace"}
-            </span>
-            <span className="topbar-version mono">v0.1</span>
-          </div>
-        </header>
         <main id="main" className="main-content" tabIndex={-1}>
           {session.isLoading ? (
             <Loading />
@@ -185,13 +169,10 @@ export function Shell({ children }: { children: ReactNode }) {
           )}
         </main>
         <footer className="workspace-footer">
+          <span>Advisory reviews. Your team makes the call.</span>
           <span>
-            <span className="footer-dot" />
-            Shrike · Code review, considered.
-          </span>
-          <span>
-            {session.data?.mode === "demo"
-              ? "Synthetic data · No repository changes"
+            {demo
+              ? "Synthetic demo data · no repository changes"
               : "Repository access verified server-side"}
           </span>
         </footer>

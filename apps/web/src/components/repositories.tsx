@@ -24,7 +24,6 @@ export function Repositories() {
   return (
     <>
       <Heading
-        eyebrow="CONNECTED CODEBASES"
         title="Repositories"
         description="Your installed repositories. Only the code you’re authorized to access."
         action={

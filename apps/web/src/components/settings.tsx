@@ -42,7 +42,6 @@ export function Settings() {
   return (
     <>
       <Heading
-        eyebrow="WORKSPACE CONFIGURATION"
         title="Settings"
         description="Understand how reviews run. Keep your account and workspace in view."
       />

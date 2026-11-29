@@ -13,7 +13,7 @@ export function Heading({
   description,
   action,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   description: string;
   action?: ReactNode;
@@ -21,7 +21,7 @@ export function Heading({
   return (
     <div className="page-heading">
       <div>
-        <div className="eyebrow">{eyebrow}</div>
+        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
         <h1>{title}</h1>
         <p>{description}</p>
       </div>
@@ -38,7 +38,6 @@ export function Badge({
 }) {
   return (
     <span className={`badge badge-${value} ${small ? "badge-small" : ""}`}>
-      <span className="status-dot" />
       {value.replaceAll("_", " ")}
     </span>
   );
@@ -84,12 +83,14 @@ export function Stat({
 }) {
   return (
     <article className="stat">
-      <div className="stat-label">
-        {label}
-        <Icon name={icon} size={17} />
+      <div>
+        <div className={`stat-value ${tone}`}>{value}</div>
+        <div className="stat-label">{label}</div>
+        <div className="stat-detail">{detail}</div>
       </div>
-      <div className={`stat-value ${tone}`}>{value}</div>
-      <div className="stat-detail">{detail}</div>
+      <span className="stat-icon">
+        <Icon name={icon} size={17} />
+      </span>
     </article>
   );
 }
@@ -313,14 +314,7 @@ export function ReviewsTable({ reviews }: { reviews: Review[] }) {
                 <span
                   className={`finding-count ${review.finding_count ? "has-findings" : ""}`}
                 >
-                  {review.finding_count ? (
-                    <>
-                      <span className="tiny-diamond" />
-                      {review.finding_count}
-                    </>
-                  ) : (
-                    "—"
-                  )}
+                  {review.finding_count || "—"}
                 </span>
               </td>
               <td className="mono muted">{duration(review)}</td>

@@ -62,14 +62,21 @@ export function Icon({
 export function ShrikeMark() {
   return (
     <svg
-      width="31"
-      height="31"
+      className="brand-mark"
+      width="32"
+      height="32"
       viewBox="0 0 32 32"
       fill="none"
       aria-hidden="true"
     >
-      <rect width="32" height="32" rx="8" fill="#c3e1ce" />
-      <path d="M7 21L16 7l3 7 7 2-9 2-5 7 1-8-6 4z" fill="#233b30" />
+      <rect width="32" height="32" rx="5" fill="currentColor" />
+      <path
+        d="M5 21.5h22"
+        stroke="#151912"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+      <path d="M12 21.5h7l2.5-15z" fill="#151912" />
     </svg>
   );
 }

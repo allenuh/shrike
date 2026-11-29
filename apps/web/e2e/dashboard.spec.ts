@@ -5,7 +5,7 @@ test("navigate from review list to file-grouped finding detail", async ({
 }, testInfo) => {
   await page.goto("/reviews");
   await expect(
-    page.getByRole("heading", { name: "Every review. A clear trail." }),
+    page.getByRole("heading", { name: "Reviews", exact: true }),
   ).toBeVisible();
   await page
     .getByRole("link", { name: "Pull request #248", exact: true })
@@ -70,7 +70,7 @@ test("filters, pagination, keyboard access and responsive navigation", async ({
     await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("link", { name: "Overview", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "A clearer view of your code." }),
+    page.getByRole("heading", { name: "Every pull request, read twice." }),
   ).toBeVisible();
   await expect(page.getByText("Read-only demo", { exact: true })).toBeVisible();
   expect(

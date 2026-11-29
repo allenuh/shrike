@@ -28,9 +28,8 @@ export function Reviews() {
   return (
     <>
       <Heading
-        eyebrow="REVIEW HISTORY"
-        title="Every review. A clear trail."
-        description="Follow pull requests from queued analysis to actionable findings."
+        title="Reviews"
+        description="One row per analyzed commit, from queued analysis to posted findings."
         action={
           <button
             className="button"

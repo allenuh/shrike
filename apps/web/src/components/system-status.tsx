@@ -24,7 +24,6 @@ export function SystemStatus() {
   return (
     <>
       <Heading
-        eyebrow="OPERATIONS"
         title="System status"
         description="A scoped view of review processing. Evidence over assumptions."
         action={

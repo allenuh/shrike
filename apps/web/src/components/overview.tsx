@@ -16,7 +16,6 @@ import {
   Loading,
   Panel,
   ReviewsTable,
-  Select,
   Stat,
   useFilters,
 } from "./ui";
@@ -109,20 +108,25 @@ export function Overview() {
   return (
     <>
       <Heading
-        eyebrow="YOUR REVIEW WORKSPACE"
-        title="A clearer view of your code."
-        description="Track review activity, surface meaningful issues, and keep your team moving."
+        title="Every pull request, read twice."
+        description="Static analysis and an optional language model check each change. Only findings tied to a changed line are posted."
         action={
-          <Select
-            label="Metrics time window"
-            value={window}
-            onChange={(value) => filters.set({ window_days: value })}
-            options={[
-              { value: "7", label: "Last 7 days" },
-              { value: "30", label: "Last 30 days" },
-              { value: "90", label: "Last 90 days" },
-            ]}
-          />
+          <div
+            className="segmented"
+            role="group"
+            aria-label="Metrics time window"
+          >
+            {["7", "30", "90"].map((days) => (
+              <button
+                key={days}
+                type="button"
+                aria-pressed={window === days}
+                onClick={() => filters.set({ window_days: days })}
+              >
+                {days} days
+              </button>
+            ))}
+          </div>
         }
       />
       <div className="stats-grid">
@@ -133,7 +137,7 @@ export function Overview() {
           icon="review"
         />
         <Stat
-          label="Total findings"
+          label="Findings"
           value={String(data.findings)}
           detail="Across reviews in this window"
           icon="shield"
@@ -154,7 +158,7 @@ export function Overview() {
           tone="text-green"
         />
         <Stat
-          label="Avg. processing time"
+          label="Average review time"
           value={
             data.average_processing_seconds === null
               ? "—"
@@ -166,8 +170,8 @@ export function Overview() {
       </div>
       <div className="overview-middle">
         <Panel
-          title="Review activity"
-          description="Reviews created per day, in UTC"
+          title="Reviews per day"
+          description="Created per day, in UTC"
           action={
             <span className="chart-legend">
               <span />
@@ -177,10 +181,7 @@ export function Overview() {
         >
           <ActivityChart metrics={data} />
         </Panel>
-        <Panel
-          title="Finding breakdown"
-          description="A little context for the bigger picture"
-        >
+        <Panel title="Findings by severity">
           <div className="severity-total">
             <strong>{data.findings}</strong>
             <span>total findings</span>
@@ -211,9 +212,9 @@ export function Overview() {
       </div>
       <Panel
         title="Recent reviews"
-        description="The latest activity across your accessible repositories"
+        description="Latest activity across your accessible repositories"
         action={
-          <Link href="/reviews" className="text-link">
+          <Link href="/reviews" className="button">
             View all reviews
             <Icon name="arrow" size={15} />
           </Link>
