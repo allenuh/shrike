@@ -11,6 +11,7 @@ from shrike.application.evidence import eval_input
 from shrike.application.prompts import PROMPT_VERSION, SYSTEM_PROMPT, build_context, payload
 from shrike.domain.ai_budget import PriceProfile, dollars
 from shrike.domain.review import (
+    Candidate,
     Finding,
     ModelOutput,
     Report,
@@ -24,6 +25,30 @@ from shrike.ports.review import AnalysisStore, Analyzer, LLMProvider
 
 # Raised by the provider adapter only for HTTP 401/403/429 status lines, before any body.
 UNBILLED_REJECTIONS = frozenset({"provider_rate_limited", "provider_unauthorized"})
+UNSAFE_TEXT = re.compile(r"<[^>]+>|https?://|javascript:|data:", re.I)
+
+
+def rejection(
+    candidate: Candidate, analyzer: str, line: str | None, shown: dict[tuple[str, int], str]
+) -> str | None:
+    """Return the first failed evidence check as a content-free reason code, or None."""
+    if line is None:
+        return "line_not_changed"
+    if not candidate.evidence.strip():
+        return "evidence_missing"
+    if candidate.evidence not in line:
+        return "evidence_mismatch"
+    if analyzer != "ruff" and shown.get((candidate.path, candidate.line)) != line:
+        return "line_not_shown"
+    if candidate.confidence < 0.7:
+        return "low_confidence"
+    if UNSAFE_TEXT.search(candidate.problem + candidate.suggestion):
+        return "unsafe_text"
+    if candidate.category == "security" and (
+        candidate.rule != "unsafe-eval-input" or not eval_input(line)
+    ):
+        return "unsupported_security_claim"
+    return None
 
 
 class ReviewEngine:
@@ -170,6 +195,7 @@ class ReviewEngine:
         }
         normalized: dict[str, Finding] = {}
         rejected = 0
+        reasons: dict[str, int] = {}
         for candidate, analyzer in candidates:
             file = selected.get(candidate.path)
             line = (
@@ -177,21 +203,11 @@ class ReviewEngine:
                 if (file is not None and candidate.line in file.changed_lines)
                 else None
             )
-            text = candidate.problem + candidate.suggestion
-            if (
-                line is None
-                or not candidate.evidence.strip()
-                or candidate.evidence not in line
-                or (analyzer != "ruff" and shown.get((candidate.path, candidate.line)) != line)
-                or candidate.confidence < 0.7
-                or re.search(r"<[^>]+>|https?://|javascript:|data:", text, re.I)
-            ):
+            if (code := rejection(candidate, analyzer, line, shown)) is not None:
                 rejected += 1
+                reasons[code] = reasons.get(code, 0) + 1
                 continue
             if candidate.category == "security":
-                if candidate.rule != "unsafe-eval-input" or not eval_input(line):
-                    rejected += 1
-                    continue
                 candidate = candidate.model_copy(
                     update={
                         "problem": "Evaluating input executes arbitrary Python expressions",
@@ -280,6 +296,7 @@ class ReviewEngine:
             latency_ms=int((time.monotonic() - start) * 1000),
             reason=reason or ("budget_warning" if warning else None),
             rejected_findings=rejected,
+            rejection_reasons=dict(sorted(reasons.items())),
         )
         # Degraded results are not cached. Paid-call identities still prevent accidental replay.
         if not dry_run and reason is None:

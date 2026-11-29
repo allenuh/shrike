@@ -148,6 +148,8 @@ class Report(StrictModel):
     cache_hit: bool = False
     reason: str | None = None
     rejected_findings: int = 0
+    # Content-free evidence-check reason codes; older stored reports omit this field.
+    rejection_reasons: dict[str, int] = Field(default_factory=dict)
 
 
 NonNegativeInt = Annotated[int, Field(ge=0, strict=True)]

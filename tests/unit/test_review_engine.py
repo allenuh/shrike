@@ -118,21 +118,51 @@ def test_cross_scope_denied(field: str, value: int) -> None:
 
 
 @pytest.mark.parametrize(
-    "field,value",
+    "field,value,code",
     [
-        ("path", "invented.py"),
-        ("line", 2),
-        ("evidence", "invented"),
-        ("confidence", 0.2),
-        ("problem", "<script>bad</script>"),
-        ("suggestion", "Visit https://evil.invalid"),
-        ("category", "security"),
+        ("path", "invented.py", "line_not_changed"),
+        ("line", 2, "line_not_changed"),
+        ("evidence", "invented", "evidence_mismatch"),
+        ("confidence", 0.2, "low_confidence"),
+        ("problem", "<script>bad</script>", "unsafe_text"),
+        ("suggestion", "Visit https://evil.invalid", "unsafe_text"),
+        ("category", "security", "unsupported_security_claim"),
     ],
 )
-def test_untrusted_candidates_rejected(field: str, value: Any) -> None:
+def test_untrusted_candidates_rejected(field: str, value: Any, code: str) -> None:
     provider = ReplyProvider(ModelOutput(findings=[candidate(**{field: value})]).model_dump_json())
     result = ReviewEngine(FakeAnalyzer(), provider, store()).analyze(request())
     assert not result.findings and result.rejected_findings == 1 and result.status == "partial"
+    # Only a content-free reason code is recorded, never the rejected text itself.
+    assert result.rejection_reasons == {code: 1}
+    if field in {"evidence", "problem", "suggestion", "path"}:
+        assert str(value) not in result.model_dump_json()
+
+
+def test_rejection_reasons_are_counted_per_code() -> None:
+    findings = [
+        candidate(evidence="invented"),
+        candidate(evidence="other invented"),
+        candidate(confidence=0.1),
+        candidate(),
+    ]
+    provider = ReplyProvider(ModelOutput(findings=findings).model_dump_json())
+    result = ReviewEngine(FakeAnalyzer(), provider, store()).analyze(request())
+    assert len(result.findings) == 1 and result.rejected_findings == 3
+    assert result.rejection_reasons == {"evidence_mismatch": 2, "low_confidence": 1}
+
+
+def test_clean_report_has_no_rejection_reasons() -> None:
+    result = ReviewEngine(FakeAnalyzer(), MockProvider(), store()).analyze(request())
+    assert result.rejected_findings == 0 and result.rejection_reasons == {}
+
+
+def test_prompt_states_the_accepted_evidence_and_security_rule() -> None:
+    from shrike.application.prompts import PROMPT_VERSION, SYSTEM_PROMPT
+
+    assert PROMPT_VERSION == "review-v2"
+    assert "unsafe-eval-input" in SYSTEM_PROMPT
+    assert "character for character" in SYSTEM_PROMPT
 
 
 @pytest.mark.parametrize(
@@ -360,7 +390,7 @@ def test_cache_includes_policy_model_and_prompt(monkeypatch: pytest.MonkeyPatch)
     first = engine.analyze(request())
     provider.model = "mock-v2"
     second = engine.analyze(request())
-    monkeypatch.setattr("shrike.application.review.PROMPT_VERSION", "review-v2")
+    monkeypatch.setattr("shrike.application.review.PROMPT_VERSION", "review-v3")
     third = engine.analyze(request())
     assert len({first.analysis_hash, second.analysis_hash, third.analysis_hash}) == 3
     assert analyzer.calls == 3 and not third.cache_hit

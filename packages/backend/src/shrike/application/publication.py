@@ -77,9 +77,13 @@ def render_plan(
         f"Coverage: {report.coverage.selected_files} files; "
         f"{report.coverage.changed_lines} changed lines; "
         f"{sum(report.coverage.skipped.values())} files skipped. "
-        f"{selected} findings selected; {len(report.findings) - selected} filtered or capped.\n\n"
-        "This is bounded analysis, not a guarantee of correctness or security."
+        f"{selected} findings selected; {len(report.findings) - selected} filtered or capped."
     )
+    if report.rejected_findings:
+        body += (
+            f" {report.rejected_findings} proposed findings were discarded by evidence validation."
+        )
+    body += "\n\nThis is bounded analysis, not a guarantee of correctness or security."
     if report.reason or report.coverage.skipped or report.status != "completed":
         body += "\n\nCoverage is incomplete or degraded; inspect the internal report for details."
     if not selected:

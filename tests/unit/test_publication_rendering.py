@@ -85,3 +85,12 @@ def test_renamed_path_and_multiple_hunks_use_new_file_line_numbers() -> None:
     plan = render_plan(report.model_copy(update={"findings": (finding,)}), MARKER, diff)
     assert len(plan.comments) == 1 and plan.comments[0].line == 20
     assert plan.comments[0].path == "renamed.py"
+
+
+def test_summary_discloses_findings_discarded_by_validation() -> None:
+    clean = render_plan(publication_report(), MARKER)
+    assert "discarded by evidence validation" not in clean.body
+    report = publication_report().model_copy(update={"rejected_findings": 2})
+    plan = render_plan(report, MARKER)
+    assert "2 proposed findings were discarded by evidence validation." in plan.body
+    assert plan.body.endswith(MARKER)
