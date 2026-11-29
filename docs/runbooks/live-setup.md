@@ -4,8 +4,7 @@ This is the operator checklist for running Shrike end to end against real GitHub
 real model ([ADR 0009](../adr/0009-queued-hosted-review.md)). Sections 0–3 and smoke
 test steps 1–4 were performed on 2026-11-29, first with the mock AI and then with
 `gpt-6-luna`; see "Live verification" in [ROADMAP.md](../ROADMAP.md). Live evaluation
-(section 5) and a dashboard sign-in and sign-out (part of step 5) were performed the
-same day. The repository-scoping checks in step 5 are not recorded yet.
+(section 5) and the dashboard sign-in check (step 5) were performed the same day.
 Everything here creates accounts, uses secrets, exposes a local port
 or spends money. Only the operator should do it. Use a throwaway test repository with
 invented code. The detailed runbooks linked below remain the source of truth for each

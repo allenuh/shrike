@@ -673,6 +673,7 @@ terminal with no backend secrets (`SHRIKE_WEB_MODE=live`, loopback origins). The
 operator signed in at `http://127.0.0.1:3000/login` with GitHub and signed out twice.
 `dashboard_sessions` then held one active session (encrypted user token, one-hour
 expiry). The two signed-out sessions had their stored tokens removed and their expiry
-set to the sign-out time. Token values were never printed. Not yet recorded: the UI's
-repository list, back/reload after sign-out, a second account, guessed UUIDs and
-access removal.
+set to the sign-out time. Token values were never printed. The operator reported that
+the dashboard listed only `shrike-throwaway`, although the same GitHub account owns other
+repositories, including `shrike`. After sign-out, back and reload did not restore
+access. Not yet performed: a second account, guessed UUIDs and access removal.

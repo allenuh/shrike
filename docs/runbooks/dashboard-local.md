@@ -161,9 +161,11 @@ On 2026-11-29 the operator signed in through `/login` with the real GitHub App o
 loopback HTTP (`APP_ENV=development`) and signed out twice. PostgreSQL then held one
 active session with a Fernet-encrypted user token and a one-hour expiry. Each
 signed-out session had its stored token removed and its expiry set to the sign-out
-time. Not yet recorded: which repositories the UI listed, back/reload after
-sign-out, a second account, guessed UUIDs, removed access and GitHub outage
-behavior. See "Live verification" in [ROADMAP.md](../ROADMAP.md).
+time. The operator reported that the dashboard listed only the one granted test
+repository, although the account can see others on GitHub. Back/reload after sign-out
+did not restore access. Not yet performed: a second account, guessed UUIDs, removed
+access and GitHub outage behavior. See "Live verification" in
+[ROADMAP.md](../ROADMAP.md).
 
 Sign in through `/login` using a deliberately selected test account. GitHub is the
 only authorization destination. OAuth state must return to the exact registered

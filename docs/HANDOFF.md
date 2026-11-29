@@ -17,8 +17,9 @@ Compare `test_celery_pipeline.py` and `test_dashboard_auth.py` with those bounda
   stale-head and uncertain-write handling; GitHub network calls are mocked.
 - Responsive Next.js dashboard with filtering/pagination, finding evidence,
   read-only demo, server-owned OAuth/session contracts and backend repository
-  authorization; one live GitHub sign-in and sign-out was performed on 2026-11-29,
-  while the multi-account and access-revocation checks are not.
+  authorization. One live GitHub sign-in was performed on 2026-11-29: only the granted
+  repository was listed, and sign-out held. The multi-account and
+  access-revocation checks have not been performed.
 - Repeatable quality/load/security/build checks, labeled fixtures and honest
   limitations. Optional Terraform/OIDC/container/telemetry configuration is locally
   validated, not deployed. [The audit](PORTFOLIO_AUDIT.md) records exact final checks.
