@@ -49,7 +49,10 @@ Follow [github-app-manual.md](github-app-manual.md) §2 and
 
 Follow [async-processing.md](async-processing.md) to start PostgreSQL and Redis with
 Compose and to migrate. Then run each process in its own terminal, with the same
-environment in every one:
+environment in every one. On Windows, [`scripts/live_env.example.ps1`](../../scripts/live_env.example.ps1)
+sets the variables below, prompts for each secret without writing it to disk, refuses
+short or reused secrets, and provides `Start-ShrikeWindow` to open each process with the
+same environment. Copy it outside the checkout before filling it in.
 
 | Process | Command (prefix `uv --cache-dir .cache/uv run --locked`) |
 | --- | --- |
